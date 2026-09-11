@@ -47,7 +47,7 @@ export function useHomeFeed() {
 
       // 2. Fetch real movie catalog directly (matching Project_Movie_Site)
       try {
-        const realData = await fetchRealTvHome();
+        const realData = await fetchRealTvHome(controller.signal);
         if (active) {
           setState({ status: "ready", data: realData, source: "api" });
           return;

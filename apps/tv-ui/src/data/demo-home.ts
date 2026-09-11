@@ -9,7 +9,9 @@ export const demoHome: TvHomePayload = {
     title: "Thành Phố Sau Mưa",
     originalTitle: "City After Rain",
     year: 2026,
-    quality: "4K",
+    quality: "4K UHD",
+    matchScore: 99,
+    rank: 1,
     durationLabel: "2 giờ 08 phút",
     genres: ["Khoa học viễn tưởng", "Phiêu lưu"],
     description:
@@ -26,7 +28,9 @@ export const demoHome: TvHomePayload = {
   sections: [
     {
       id: "continue-watching",
-      title: "Tiếp tục xem",
+      title: "Tiếp tục xem của bạn",
+      subtitle: "Xem tiếp từ thiết bị phòng khách",
+      variant: "continue",
       items: [
         {
           id: "demo-hanh-trinh-phuong-bac",

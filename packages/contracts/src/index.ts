@@ -12,8 +12,11 @@ export type MovieSummary = {
   year?: number;
   quality?: string;
   progressPercent?: number;
+  remainingTime?: string;
   poster: ImageAsset;
   backdrop?: ImageAsset;
+  rank?: number;
+  matchScore?: number;
 };
 
 export type HeroFeature = MovieSummary & {
@@ -25,6 +28,8 @@ export type HeroFeature = MovieSummary & {
 export type HomeSection = {
   id: string;
   title: string;
+  subtitle?: string;
+  variant?: "standard" | "top10" | "landscape" | "continue";
   items: MovieSummary[];
 };
 

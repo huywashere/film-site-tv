@@ -1,12 +1,19 @@
 import {
+  FilmStrip,
   House,
   MagnifyingGlass,
+  Sparkle,
   TelevisionSimple,
   UserCircle,
 } from "@phosphor-icons/react";
 import { Brand } from "./brand";
 
-const navigationItems = ["Trang chủ", "Phim bộ", "Phim lẻ", "Hoạt hình"];
+const navigationItems = [
+  { label: "Trang chủ", icon: House },
+  { label: "Phim bộ", icon: TelevisionSimple },
+  { label: "Phim lẻ", icon: FilmStrip },
+  { label: "Hoạt hình", icon: Sparkle },
+];
 
 type TopNavigationProps = {
   onAction: (label: string) => void;
@@ -15,25 +22,40 @@ type TopNavigationProps = {
 export function TopNavigation({ onAction }: TopNavigationProps) {
   return (
     <header className="topbar">
-      <Brand />
-      <nav className="topbar__navigation" aria-label="Điều hướng chính">
-        {navigationItems.map((item, index) => (
-          <button
-            key={item}
-            type="button"
-            className={index === 0 ? "nav-button nav-button--active" : "nav-button"}
-            data-tv-focusable="true"
-            data-tv-focus-default={index === 0 ? "true" : undefined}
-            data-focus-id={`nav-${index}`}
-            data-focus-row="0"
-            onClick={() => onAction(item)}
-          >
-            {index === 0 && <House weight="fill" aria-hidden="true" />}
-            {item}
-          </button>
-        ))}
+      <div className="topbar__left">
+        <Brand />
+      </div>
+
+      <nav className="topbar__center" aria-label="Điều hướng chính">
+        <div className="topbar__capsule">
+          {navigationItems.map((item, index) => {
+            const Icon = item.icon;
+            const isActive = index === 0;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                className={isActive ? "nav-button nav-button--active" : "nav-button"}
+                data-tv-focusable="true"
+                data-tv-focus-default={isActive ? "true" : undefined}
+                data-focus-id={`nav-${index}`}
+                data-focus-row="0"
+                onClick={() => onAction(item.label)}
+              >
+                <Icon
+                  weight={isActive ? "fill" : "regular"}
+                  className="nav-button__icon"
+                  aria-hidden="true"
+                />
+                <span className="nav-button__label">{item.label}</span>
+                {isActive && <span className="nav-button__indicator" aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
       </nav>
-      <div className="topbar__actions">
+
+      <div className="topbar__right">
         <button
           type="button"
           className="icon-button"
@@ -43,7 +65,7 @@ export function TopNavigation({ onAction }: TopNavigationProps) {
           data-focus-row="0"
           onClick={() => onAction("Tìm kiếm")}
         >
-          <MagnifyingGlass aria-hidden="true" />
+          <MagnifyingGlass weight="bold" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -54,18 +76,18 @@ export function TopNavigation({ onAction }: TopNavigationProps) {
           data-focus-row="0"
           onClick={() => onAction("Thiết bị")}
         >
-          <TelevisionSimple aria-hidden="true" />
+          <TelevisionSimple weight="bold" aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="icon-button"
-          aria-label="Tài khoản"
+          className="icon-button icon-button--avatar"
+          aria-label="Tài khoản cá nhân"
           data-tv-focusable="true"
           data-focus-id="nav-profile"
           data-focus-row="0"
           onClick={() => onAction("Tài khoản")}
         >
-          <UserCircle aria-hidden="true" />
+          <UserCircle weight="fill" aria-hidden="true" />
         </button>
       </div>
     </header>

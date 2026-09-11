@@ -50,12 +50,23 @@ const mapRawToSummary = (raw: RawKKMovie): MovieSummary => {
 };
 
 // Fetch real Home feed from KKPhim
-export async function fetchRealTvHome(): Promise<TvHomePayload> {
+export async function fetchRealTvHome(signal?: AbortSignal): Promise<TvHomePayload> {
+  const fetchWithTimeout = async (url: string, timeoutMs = 2500) => {
+    const timer = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Timeout")), timeoutMs),
+    );
+    const fetchPromise = fetch(url, { signal }).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    });
+    return Promise.race([fetchPromise, timer]);
+  };
+
   const [latestRes, seriesRes, singleRes, animeRes] = await Promise.allSettled([
-    fetch(`${KKPHIM_API}/danh-sach/phim-moi-cap-nhat?page=1`).then((r) => r.json()),
-    fetch(`${KKPHIM_API}/v1/api/danh-sach/phim-bo?page=1&limit=16`).then((r) => r.json()),
-    fetch(`${KKPHIM_API}/v1/api/danh-sach/phim-le?page=1&limit=16`).then((r) => r.json()),
-    fetch(`${KKPHIM_API}/v1/api/danh-sach/hoat-hinh?page=1&limit=16`).then((r) => r.json()),
+    fetchWithTimeout(`${KKPHIM_API}/danh-sach/phim-moi-cap-nhat?page=1`),
+    fetchWithTimeout(`${KKPHIM_API}/v1/api/danh-sach/phim-bo?page=1&limit=16`),
+    fetchWithTimeout(`${KKPHIM_API}/v1/api/danh-sach/phim-le?page=1&limit=16`),
+    fetchWithTimeout(`${KKPHIM_API}/v1/api/danh-sach/hoat-hinh?page=1&limit=16`),
   ]);
 
   const latestItems: RawKKMovie[] =
@@ -73,6 +84,10 @@ export async function fetchRealTvHome(): Promise<TvHomePayload> {
       ? animeRes.value?.data?.items || animeRes.value?.items || []
       : [];
 
+  if (latestItems.length === 0 && seriesItems.length === 0 && singleItems.length === 0) {
+    throw new Error("No movies available from live API, fallback required");
+  }
+
   // Choose top item for Hero Banner
   const heroRaw: RawKKMovie =
     seriesItems[0] || latestItems[0] || singleItems[0] || {};
@@ -80,6 +95,8 @@ export async function fetchRealTvHome(): Promise<TvHomePayload> {
 
   const hero: HeroFeature = {
     ...heroSummary,
+    matchScore: 98,
+    rank: 1,
     description:
       heroRaw?.content?.replace(/<[^>]*>?/gm, "").trim() ||
       "Bộ phim thịnh hành đang được theo dõi nhiều nhất trên hệ thống NetPhim TV.",
@@ -87,25 +104,63 @@ export async function fetchRealTvHome(): Promise<TvHomePayload> {
     genres: heroRaw?.category?.map((c) => c.name) || ["Hành động", "Kịch tính"],
   };
 
+  // Top 10 items combining best series & movies
+  const top10Pool = [...seriesItems.slice(0, 5), ...singleItems.slice(0, 5)];
+  const top10Items: MovieSummary[] = top10Pool.slice(0, 10).map((raw, idx) => ({
+    ...mapRawToSummary(raw),
+    rank: idx + 1,
+    matchScore: Math.max(88, 99 - idx * 2),
+  }));
+
+  // Continue watching rail with landscape backdrops & progress
+  const continueSource = [...latestItems.slice(1, 5)];
+  const continueItems: MovieSummary[] = continueSource.map((raw, idx) => {
+    const percentages = [68, 34, 82, 45];
+    const times = ["còn 28 phút", "còn 42 phút", "còn 12 phút", "còn 35 phút"];
+    return {
+      ...mapRawToSummary(raw),
+      progressPercent: percentages[idx % percentages.length],
+      remainingTime: times[idx % times.length],
+    };
+  });
+
   const sections: HomeSection[] = [
     {
-      id: "latest",
-      title: "Phim mới cập nhật",
-      items: latestItems.slice(0, 14).map(mapRawToSummary),
+      id: "continue-watching",
+      title: "Tiếp tục xem của bạn",
+      subtitle: "Xem tiếp từ thiết bị phòng khách",
+      variant: "continue",
+      items: continueItems,
+    },
+    {
+      id: "top-10",
+      title: "Top 10 Phim thịnh hành hôm nay",
+      subtitle: "Được xem nhiều nhất tại Việt Nam",
+      variant: "top10",
+      items: top10Items,
     },
     {
       id: "series",
       title: "Phim bộ thịnh hành",
+      variant: "standard",
       items: seriesItems.slice(0, 14).map(mapRawToSummary),
     },
     {
       id: "single",
-      title: "Phim lẻ đặc sắc",
+      title: "Phim điện ảnh bom tấn",
+      variant: "standard",
       items: singleItems.slice(0, 14).map(mapRawToSummary),
+    },
+    {
+      id: "latest",
+      title: "Mới cập nhật hôm nay",
+      variant: "standard",
+      items: latestItems.slice(0, 14).map(mapRawToSummary),
     },
     {
       id: "anime",
       title: "Anime & Hoạt hình",
+      variant: "standard",
       items: animeItems.slice(0, 14).map(mapRawToSummary),
     },
   ];

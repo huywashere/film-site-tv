@@ -8,6 +8,9 @@ type HeroProps = {
 };
 
 export function Hero({ hero, onAction, onPlay }: HeroProps) {
+  const matchScore = hero.matchScore ?? 98;
+  const rank = hero.rank ?? 1;
+
   return (
     <section className="hero" aria-labelledby="hero-title">
       <img
@@ -17,22 +20,48 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
         fetchPriority="high"
       />
       <div className="hero__veil" />
+      <div className="hero__ambient-glow" />
+
       <div className="hero__content">
-        <h1 id="hero-title">{hero.title}</h1>
-        {hero.originalTitle && <p className="hero__original">{hero.originalTitle}</p>}
-        <div className="hero__metadata" aria-label="Thông tin phim">
-          {hero.quality && <strong>{hero.quality}</strong>}
-          {hero.year && <span>{hero.year}</span>}
-          {hero.durationLabel && <span>{hero.durationLabel}</span>}
-          {hero.genres.slice(0, 2).map((genre) => (
-            <span key={genre}>{genre}</span>
-          ))}
+        {/* Netflix / Apple TV Trending Ribbon */}
+        <div className="hero__ribbon">
+          <span className="hero__ribbon-badge">TOP {rank}</span>
+          <span className="hero__ribbon-text">Thịnh hành nhất trên NetPhim hôm nay</span>
         </div>
+
+        <h1 id="hero-title" className="hero__title">
+          {hero.title}
+        </h1>
+
+        {hero.originalTitle && <p className="hero__original">{hero.originalTitle}</p>}
+
+        {/* Cinematic Specs & Match Score */}
+        <div className="hero__metadata" aria-label="Thông số phim">
+          <span className="hero__match-score">{matchScore}% Phù hợp</span>
+          {hero.year && <span className="hero__year">{hero.year}</span>}
+          <span className="hero__badge hero__badge--age">T16</span>
+          {hero.durationLabel && <span className="hero__duration">{hero.durationLabel}</span>}
+          <span className="hero__badge hero__badge--tech">{hero.quality || "4K UHD"}</span>
+          <span className="hero__badge hero__badge--tech">Dolby Vision</span>
+          <span className="hero__badge hero__badge--tech">Dolby Atmos</span>
+        </div>
+
+        {hero.genres.length > 0 && (
+          <div className="hero__genres">
+            {hero.genres.slice(0, 3).map((genre) => (
+              <span key={genre} className="hero__genre-tag">
+                {genre}
+              </span>
+            ))}
+          </div>
+        )}
+
         <p className="hero__description">{hero.description}</p>
+
         <div className="hero__actions">
           <button
             type="button"
-            className="primary-button"
+            className="primary-button hero__btn-play"
             data-tv-focusable="true"
             data-focus-id="hero-play"
             data-focus-row="1"
@@ -45,18 +74,18 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
             }}
           >
             <Play weight="fill" aria-hidden="true" />
-            Xem ngay
+            <span>Xem ngay</span>
           </button>
           <button
             type="button"
-            className="secondary-button"
+            className="secondary-button hero__btn-detail"
             data-tv-focusable="true"
             data-focus-id="hero-detail"
             data-focus-row="1"
             onClick={() => onAction(`Chi tiết ${hero.title}`)}
           >
             <Info weight="bold" aria-hidden="true" />
-            Chi tiết
+            <span>Chi tiết</span>
           </button>
         </div>
       </div>
