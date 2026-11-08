@@ -90,10 +90,10 @@ button:focus {
   align-items: center;
   gap: 8px;
   padding: 5px 8px;
-  background: #100b20;
-  border: 1.5px solid rgba(168, 85, 247, 0.28);
+  background: #11131a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-btn-lg);
-  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.85);
 }
 
 .brand {
@@ -163,11 +163,11 @@ button:focus {
 }
 
 .nav-button--active {
-  background: rgba(168, 85, 247, 0.2);
-  border-color: rgba(168, 85, 247, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 0 16px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .nav-button:focus-visible {
@@ -176,7 +176,7 @@ button:focus {
   border-color: #ffffff;
   border-radius: var(--radius-btn-sm);
   transform: scale(1.06);
-  box-shadow: 0 0 0 2.5px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(168, 85, 247, 0.5);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.7);
 }
 
 .nav-button:focus-visible .nav-button__icon {
@@ -189,11 +189,11 @@ button:focus {
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1.5px solid rgba(168, 85, 247, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: var(--radius-btn);
-  background: #140d28;
+  background: #141720;
   color: var(--color-text-secondary);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   outline: none;
 }
 
@@ -208,7 +208,7 @@ button:focus {
   transform: scale(1.1);
   border-color: #ffffff;
   border-radius: var(--radius-btn);
-  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 22px rgba(168, 85, 247, 0.6);
+  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.75);
 }
 
 /* Netflix & Apple TV Spotlight Hero */
@@ -241,16 +241,16 @@ button:focus {
 
 .hero__ambient-glow {
   z-index: -2;
-  background: radial-gradient(circle at 20% 70%, rgba(168, 85, 247, 0.22) 0%, rgba(99, 102, 241, 0.1) 40%, transparent 60%);
+  background: radial-gradient(circle at 20% 70%, rgba(59, 130, 246, 0.08) 0%, transparent 60%);
   pointer-events: none;
 }
 
 .hero__veil {
   z-index: -1;
   background:
-    linear-gradient(90deg, #07050e 0%, rgba(7, 5, 14, 0.95) 28%, rgba(7, 5, 14, 0.6) 60%, rgba(7, 5, 14, 0.15) 85%),
-    linear-gradient(0deg, #07050e 0%, rgba(7, 5, 14, 0.88) 18%, transparent 55%),
-    linear-gradient(180deg, rgba(7, 5, 14, 0.8) 0%, transparent 22%);
+    linear-gradient(90deg, #090a0f 0%, rgba(9, 10, 15, 0.95) 28%, rgba(9, 10, 15, 0.6) 60%, rgba(9, 10, 15, 0.15) 85%),
+    linear-gradient(0deg, #090a0f 0%, rgba(9, 10, 15, 0.88) 18%, transparent 55%),
+    linear-gradient(180deg, rgba(9, 10, 15, 0.8) 0%, transparent 22%);
 }
 
 .hero__content {
@@ -423,14 +423,14 @@ button:focus {
   color: #07080b;
   transform: scale(1.08);
   border-radius: var(--radius-btn);
-  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 28px rgba(168, 85, 247, 0.6);
+  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.9);
 }
 
 .hero__btn-detail {
-  background: #181130;
-  border: 1.5px solid rgba(168, 85, 247, 0.45);
+  background: #181a24;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-btn);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   color: #ffffff;
   padding: 0 28px;
   font-weight: 700;
@@ -447,7 +447,7 @@ button:focus {
   transform: scale(1.08);
   border-color: #ffffff;
   border-radius: var(--radius-btn);
-  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(168, 85, 247, 0.5);
+  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.9);
 }
 
 /* Rails & Sections */
@@ -618,7 +618,7 @@ button:focus {
   box-shadow:
     0 0 0 3.5px #ffffff,
     0 26px 52px -12px rgba(0, 0, 0, 0.95),
-    0 0 40px rgba(124, 58, 237, 0.4);
+    0 0 24px rgba(255, 255, 255, 0.25);
 }
 
 .movie-card:focus-visible .movie-card__title {
@@ -626,7 +626,7 @@ button:focus {
   text-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
 }
 
-/* Netflix Iconic Top 10 Styled Metallic 3D Numerals */
+/* Netflix & WeTV Iconic Top 10 Styled Metallic 3D Numerals */
 .movie-rail--top10 .movie-rail__track {
   grid-auto-columns: clamp(230px, 17.5vw, 300px);
 }
@@ -656,9 +656,9 @@ button:focus {
   font-weight: 900;
   line-height: 0.76;
   letter-spacing: -0.08em;
-  color: #0c0817;
-  -webkit-text-stroke: 3.5px #7c3aed;
-  text-shadow: 0 0 20px rgba(124, 58, 237, 0.4), 0 6px 24px rgba(0, 0, 0, 0.95);
+  color: #0c0e14;
+  -webkit-text-stroke: 3.5px #6b7280;
+  text-shadow: 0 6px 20px rgba(0, 0, 0, 0.95);
   transition: transform 200ms var(--ease-spring);
 }
 
@@ -671,9 +671,9 @@ button:focus {
 
 .movie-card--top10:focus-visible .movie-card__rank-number {
   -webkit-text-stroke: 4px #ffffff;
-  color: #2e1065;
+  color: #1f2937;
   transform: scale(1.08) translateY(-4px);
-  text-shadow: 0 0 35px rgba(168, 85, 247, 0.85);
+  text-shadow: 0 0 24px rgba(255, 255, 255, 0.5);
 }
 
 /* Continue Watching Landscape 16:9 Cards */

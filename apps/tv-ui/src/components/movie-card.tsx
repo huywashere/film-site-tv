@@ -1,6 +1,7 @@
 import type { MovieSummary } from "@netphim/tv-contracts";
 import { ImageBroken } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { optimizeImageUrl } from "../data/image-optimizer";
 
 type MovieCardProps = {
   movie: MovieSummary;
@@ -20,10 +21,29 @@ export function MovieCard({
   onSelect,
 }: MovieCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
+  const [useFallbackDirect, setUseFallbackDirect] = useState(false);
   const isContinue = variant === "continue" || variant === "landscape";
   const isTop10 = variant === "top10" && rank !== undefined;
-  const imageSrc = isContinue && movie.backdrop?.src ? movie.backdrop.src : movie.poster.src;
+  const rawImageSrc = isContinue && movie.backdrop?.src ? movie.backdrop.src : movie.poster.src;
   const imageAlt = isContinue && movie.backdrop?.alt ? movie.backdrop.alt : movie.poster.alt;
+
+  const optimizedSrc = useMemo(() => {
+    return optimizeImageUrl(rawImageSrc, {
+      width: isContinue ? 480 : 360,
+      quality: 80,
+      format: 'webp',
+    });
+  }, [rawImageSrc, isContinue]);
+
+  const activeSrc = useFallbackDirect ? rawImageSrc : optimizedSrc;
+
+  const handleImageError = () => {
+    if (!useFallbackDirect && optimizedSrc !== rawImageSrc) {
+      setUseFallbackDirect(true);
+    } else {
+      setImageFailed(true);
+    }
+  };
 
   const cardClasses = [
     "movie-card",
@@ -57,11 +77,10 @@ export function MovieCard({
             </span>
           ) : (
             <img
-              src={imageSrc}
+              src={activeSrc}
               alt={imageAlt}
-              loading="lazy"
               decoding="async"
-              onError={() => setImageFailed(true)}
+              onError={handleImageError}
             />
           )}
 

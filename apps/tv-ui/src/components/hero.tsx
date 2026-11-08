@@ -1,5 +1,7 @@
 import type { HeroFeature } from "@netphim/tv-contracts";
 import { Info, Play, Sparkle } from "@phosphor-icons/react";
+import { useState } from "react";
+import { optimizeImageUrl } from "../data/image-optimizer";
 
 type HeroProps = {
   hero: HeroFeature;
@@ -8,16 +10,21 @@ type HeroProps = {
 };
 
 export function Hero({ hero, onAction, onPlay }: HeroProps) {
+  const [useFallback, setUseFallback] = useState(false);
   const matchScore = hero.matchScore ?? 98;
   const rank = hero.rank;
+  const rawImageSrc = hero.backdrop?.src ?? hero.poster.src;
+  const optimizedSrc = optimizeImageUrl(rawImageSrc, { width: 1280, quality: 85, format: 'webp' });
+  const activeImageSrc = useFallback ? rawImageSrc : optimizedSrc;
 
   return (
     <section className="hero" aria-labelledby="hero-title">
       <img
         className="hero__image"
-        src={hero.backdrop?.src ?? hero.poster.src}
+        src={activeImageSrc}
         alt={hero.backdrop?.alt ?? hero.poster.alt}
         fetchPriority="high"
+        onError={() => setUseFallback(true)}
       />
       <div className="hero__veil" />
       <div className="hero__ambient-glow" />

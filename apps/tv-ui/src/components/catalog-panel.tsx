@@ -50,6 +50,7 @@ export function CatalogPanel({
   const [loading, setLoading] = useState(!initialItems);
   const [error, setError] = useState('');
   const [hasMore, setHasMore] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
   // Bộ lọc đa tiêu chí khi không ở chế độ tìm kiếm
   const [selectedGenre, setSelectedGenre] = useState('Tất cả');
@@ -88,7 +89,7 @@ export function CatalogPanel({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [kind, query, page, initialItems]);
+  }, [kind, query, page, initialItems, retryKey]);
 
   // Lọc cục bộ theo Thể loại và Quốc gia (nếu có thông tin)
   const displayedItems = useMemo(() => {
@@ -186,7 +187,22 @@ export function CatalogPanel({
                   <p role="status">Đang tìm phim...</p>
                 </div>
               )}
-              {error && <p className="tv-browse-state-error" role="alert">{error}</p>}
+              {error && (
+              <div className="tv-browse-state-error-wrap" style={{ textAlign: 'center', margin: '24px 0' }}>
+                <p className="tv-browse-state-error" role="alert" style={{ color: '#ef4444', marginBottom: '12px' }}>{error}</p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  data-tv-focusable="true"
+                  data-focus-id="catalog-retry"
+                  data-focus-row={3}
+                  onClick={() => setRetryKey((k) => k + 1)}
+                  style={{ padding: '10px 24px', borderRadius: '8px' }}
+                >
+                  Thử lại kết nối
+                </button>
+              </div>
+            )}
               {!loading && !error && !displayedItems.length && (
                 <div className="tv-search-empty">
                   <p>Không tìm thấy phim phù hợp với từ khóa.</p>
@@ -278,7 +294,22 @@ export function CatalogPanel({
                 <p role="status">Đang tải danh mục phim...</p>
               </div>
             )}
-            {error && <p className="tv-browse-state-error" role="alert">{error}</p>}
+            {error && (
+              <div className="tv-browse-state-error-wrap" style={{ textAlign: 'center', margin: '24px 0' }}>
+                <p className="tv-browse-state-error" role="alert" style={{ color: '#ef4444', marginBottom: '12px' }}>{error}</p>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  data-tv-focusable="true"
+                  data-focus-id="catalog-retry"
+                  data-focus-row={3}
+                  onClick={() => setRetryKey((k) => k + 1)}
+                  style={{ padding: '10px 24px', borderRadius: '8px' }}
+                >
+                  Thử lại kết nối
+                </button>
+              </div>
+            )}
             {!loading && !error && !displayedItems.length && (
               <div className="tv-search-empty">
                 <p>Chưa có phim nào trong mục này.</p>

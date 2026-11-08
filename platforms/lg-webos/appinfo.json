@@ -9,6 +9,9 @@
   "largeIcon": "largeIcon.png",
   "resolution": "1920x1080",
   "handlesRelaunch": true,
-  "disableBackHistoryFilter": true
+  "disableBackHistoryFilter": true,
+  "cursor": "auto",
+  "requiredPermissions": [
+    "internet"
+  ]
 }
-

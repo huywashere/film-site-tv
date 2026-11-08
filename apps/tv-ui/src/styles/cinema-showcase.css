@@ -99,8 +99,8 @@
   gap: 10px;
   padding: 10px 22px;
   border-radius: var(--radius-btn);
-  background: #140d28;
-  border: 1.5px solid rgba(168, 85, 247, 0.35);
+  background: #181b24;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #e5e7eb;
   font-size: 14px;
   font-weight: 700;
@@ -305,8 +305,8 @@
   min-height: 56px;
   padding: 0 28px;
   border-radius: var(--radius-btn);
-  background: #140d28;
-  border: 1.5px solid rgba(168, 85, 247, 0.4);
+  background: #181b24;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
@@ -365,8 +365,8 @@
   min-height: 48px;
   padding: 0 20px;
   border-radius: var(--radius-btn);
-  background: #140d28;
-  border: 1.5px solid rgba(168, 85, 247, 0.3);
+  background: #181b24;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #e5e7eb;
   font-size: 14px;
   font-weight: 700;
@@ -376,8 +376,8 @@
 }
 
 .tv-source-pill.is-active {
-  background: #251647;
-  border-color: #a855f7;
+  background: #2563eb;
+  border-color: #60a5fa;
   color: #ffffff;
   box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
 }
@@ -530,7 +530,7 @@
   width: 80vw;
   height: 350px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.2) 0%, rgba(99, 102, 241, 0.08) 45%, transparent 70%);
+  background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.1) 0%, transparent 70%);
   z-index: 0;
   pointer-events: none;
 }
@@ -571,9 +571,9 @@
   gap: 6px;
   padding: 3px 10px;
   border-radius: 4px;
-  background: rgba(124, 58, 237, 0.2);
-  border: 1px solid rgba(124, 58, 237, 0.4);
-  color: #c4b5fd;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #e5e7eb;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -877,27 +877,27 @@
   z-index: 3;
   padding: 3px 9px;
   border-radius: 5px;
-  background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+  background: linear-gradient(135deg, #ff5b00 0%, #ef4444 100%);
   color: #ffffff;
   font-size: 10px;
   font-weight: 900;
   letter-spacing: 0.08em;
-  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.6);
+  box-shadow: 0 4px 14px rgba(255, 91, 0, 0.5);
   text-transform: uppercase;
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-/* Card Focus with Asian Streaming Neon Amethyst Glow */
+/* Card Focus with Clean White Precision Ring */
 .movie-card:focus-visible .movie-card__artwork {
   border-color: #ffffff !important;
   transform: translateY(-8px) scale(1.07) !important;
   box-shadow:
     0 0 0 3.5px #ffffff,
-    0 0 38px rgba(168, 85, 247, 0.65),
-    0 24px 50px -10px rgba(0, 0, 0, 0.95) !important;
+    0 24px 50px -10px rgba(0, 0, 0, 0.95),
+    0 0 20px rgba(255, 255, 255, 0.3) !important;
 }
 
-/* iQIYI Section Headings: Vibrant Purple Vertical Accent Bars */
+/* Multi-Color Asian Streaming Section Headings */
 .movie-rail h2 {
   display: flex;
   align-items: center;
@@ -910,105 +910,105 @@
   width: 5px;
   height: 22px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #c084fc 0%, #7c3aed 100%);
-  box-shadow: 0 0 16px rgba(168, 85, 247, 0.75);
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
   flex-shrink: 0;
 }
 
 .movie-rail--top10 h2::before {
-  background: linear-gradient(180deg, #e879f9 0%, #9333ea 100%);
-  box-shadow: 0 0 16px rgba(232, 121, 249, 0.75);
+  background: linear-gradient(180deg, #ff5b00 0%, #e11d48 100%);
+  box-shadow: 0 0 14px rgba(255, 91, 0, 0.6);
 }
 
 .movie-rail--continue h2::before {
-  background: linear-gradient(180deg, #a78bfa 0%, #6366f1 100%);
-  box-shadow: 0 0 16px rgba(167, 139, 250, 0.75);
+  background: linear-gradient(180deg, #00c8ff 0%, #2563eb 100%);
+  box-shadow: 0 0 14px rgba(0, 200, 255, 0.6);
 }
 
-/* WeTV Active Top Navigation Indicator (Amethyst Underline & Halo) */
+/* WeTV Active Top Navigation Indicator (Emerald Underline) */
 .nav-button--active {
-  background: rgba(168, 85, 247, 0.16) !important;
+  background: rgba(255, 255, 255, 0.12) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(168, 85, 247, 0.35) !important;
-  box-shadow: inset 0 -3px 0 0 #a855f7, 0 0 20px rgba(168, 85, 247, 0.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: inset 0 -2px 0 0 #00e53b !important;
 }
 
 .nav-button:focus-visible {
   background: #ffffff !important;
   color: #07050e !important;
   transform: scale(1.06);
-  box-shadow: 0 0 0 3px #ffffff, 0 0 28px rgba(168, 85, 247, 0.65) !important;
+  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.75) !important;
 }
 
 .nav-button:focus-visible .nav-button__icon {
-  color: #7c3aed !important;
+  color: #ff5b00 !important;
 }
 
-/* iQIYI Royal Purple Category Framed Filter Chips */
+/* iQIYI Emerald Category Framed Filter Chips */
 .tv-filter-chip {
   border-radius: var(--radius-btn-sm) !important;
-  background: #140d28 !important;
-  border: 1.5px solid rgba(168, 85, 247, 0.3) !important;
+  background: #161822 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #d1d5db !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .tv-filter-chip.is-active {
-  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
-  border-color: #c084fc !important;
-  color: #ffffff !important;
+  background: #00c234 !important;
+  border-color: #4ade80 !important;
+  color: #050608 !important;
   font-weight: 800 !important;
-  box-shadow: 0 0 22px rgba(168, 85, 247, 0.6) !important;
+  box-shadow: 0 0 16px rgba(0, 194, 52, 0.45) !important;
 }
 
 .tv-filter-chip:focus-visible {
   background: #ffffff !important;
   color: #07050e !important;
   border-radius: var(--radius-btn-sm) !important;
-  box-shadow: 0 0 0 3px #ffffff, 0 0 22px rgba(168, 85, 247, 0.5) !important;
+  box-shadow: 0 0 0 3px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.6) !important;
 }
 
 /* WeTV Style Hero Play Button */
 .hero__btn-play svg {
-  color: #7c3aed;
+  color: #ff5b00;
 }
 
 .hero__btn-play:focus-visible {
-  box-shadow: 0 0 0 4px #ffffff, 0 0 42px rgba(168, 85, 247, 0.7), 0 20px 40px rgba(0, 0, 0, 0.85) !important;
+  box-shadow: 0 0 0 4px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.9) !important;
 }
 
 /* Detail Hero Play Button */
 .tv-btn-play-hero svg {
-  color: #7c3aed;
+  color: #ff5b00;
 }
 
 .tv-btn-play-hero:focus-visible {
-  box-shadow: 0 0 0 4px #ffffff, 0 0 42px rgba(168, 85, 247, 0.7), 0 20px 48px rgba(0, 0, 0, 0.85) !important;
+  box-shadow: 0 0 0 4px #ffffff, 0 20px 48px rgba(0, 0, 0, 0.9) !important;
 }
 
-/* WeTV / iQIYI VIP Gold & Purple Ribbon */
+/* WeTV / iQIYI VIP Gold & Orange Ribbon */
 .hero__ribbon-badge {
-  background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%) !important;
-  box-shadow: 0 4px 18px rgba(168, 85, 247, 0.55) !important;
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%) !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45) !important;
   color: #ffffff !important;
 }
 
 /* Detail Active Server Chip */
 .tv-server-chip.is-active {
-  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
-  border-color: #c084fc !important;
+  background: #2563eb !important;
+  border-color: #60a5fa !important;
   color: #ffffff !important;
-  box-shadow: 0 0 22px rgba(168, 85, 247, 0.6) !important;
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.4) !important;
 }
 
 /* Focus on Back Button inside Detail & Catalog */
 .tv-btn-back:focus-visible {
-  box-shadow: 0 0 0 3px #ffffff, 0 0 24px rgba(168, 85, 247, 0.55), 0 12px 28px rgba(0, 0, 0, 0.7) !important;
+  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.8) !important;
 }
 
 /* Focus on Episode Card */
 .tv-ep-item:focus-visible {
-  box-shadow: 0 0 0 3px #ffffff, 0 0 26px rgba(168, 85, 247, 0.6), 0 16px 36px rgba(0, 0, 0, 0.85) !important;
+  box-shadow: 0 0 0 3px #ffffff, 0 16px 36px rgba(0, 0, 0, 0.9) !important;
 }
 
 

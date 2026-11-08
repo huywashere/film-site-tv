@@ -1,7 +1,8 @@
 import type { HeroFeature, HomeSection, MovieSummary, TvDetail, TvHomePayload, TvServer, TvServerEpisode, TvSource } from '@netphim/tv-contracts';
 import { tvClient } from './tv-client';
+import { fetchTmdbArtwork } from './tmdb-service';
 
-let isBackendKnownOffline = false;
+let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL;
 let lastProbeTime = 0;
 const PROBE_INTERVAL_MS = 60_000;
 
@@ -27,6 +28,9 @@ export function normalizeKkMovie(item: any, cdn = 'https://phimimg.com'): MovieS
     ? (typeof item.country[0] === 'string' ? item.country[0] : item.country[0].name)
     : undefined;
 
+  const tmdbId = item.tmdb?.id;
+  const tmdbType = item.tmdb?.type;
+
   return {
     id: item._id || slug,
     slug,
@@ -47,6 +51,7 @@ export function normalizeKkMovie(item: any, cdn = 'https://phimimg.com'): MovieS
     matchScore: 98,
     ...(genres.length ? { genres } : {}),
     ...(country ? { country } : {}),
+    ...(tmdbId ? { tmdb: { id: tmdbId, type: tmdbType } } : {}),
   } as MovieSummary;
 }
 
@@ -59,6 +64,9 @@ export function normalizeNguonCMovie(item: any): MovieSummary {
   const genres: string[] = Array.isArray(item.category)
     ? item.category.map((c: any) => (typeof c === 'string' ? c : c.name)).filter(Boolean)
     : [];
+
+  const tmdbId = item.tmdb?.id;
+  const tmdbType = item.tmdb?.type;
 
   return {
     id: slug,
@@ -79,6 +87,7 @@ export function normalizeNguonCMovie(item: any): MovieSummary {
       : undefined,
     matchScore: 95,
     ...(genres.length ? { genres } : {}),
+    ...(tmdbId ? { tmdb: { id: tmdbId, type: tmdbType } } : {}),
   } as MovieSummary;
 }
 
@@ -378,6 +387,30 @@ class DirectMovieProvider {
     }
 
     if (detail && detail.servers.length > 0) {
+      try {
+        const anyM = detail as any;
+        const tmdbData = await fetchTmdbArtwork({
+          title: detail.title,
+          originalTitle: detail.originalTitle,
+          year: detail.year,
+          tmdbId: anyM.tmdb?.id,
+          tmdbType: anyM.tmdb?.type,
+        });
+        if (tmdbData?.backdropUrl) {
+          detail.backdrop = { src: tmdbData.backdropUrl, alt: detail.title };
+        }
+        if (tmdbData?.posterUrl) {
+          detail.poster = { src: tmdbData.posterUrl, alt: detail.title };
+        }
+        if (tmdbData?.voteAverage) {
+          detail.matchScore = tmdbData.voteAverage;
+        }
+        if (tmdbData?.overview && (!detail.description || detail.description.length < 50)) {
+          detail.description = tmdbData.overview;
+        }
+      } catch {
+        // Giữ artwork mặc định nếu TMDB timeout
+      }
       return detail;
     }
 
@@ -403,14 +436,41 @@ class DirectMovieProvider {
     }
 
     const anyHero = heroCandidate as any;
+    let heroBackdrop = heroCandidate.backdrop;
+    let heroPoster = heroCandidate.poster;
+    let heroScore = 99;
+
+    try {
+      const tmdbHero = await fetchTmdbArtwork({
+        title: heroCandidate.title,
+        originalTitle: heroCandidate.originalTitle,
+        year: heroCandidate.year,
+        tmdbId: anyHero.tmdb?.id,
+        tmdbType: anyHero.tmdb?.type,
+      });
+      if (tmdbHero?.backdropUrl) {
+        heroBackdrop = { src: tmdbHero.backdropUrl, alt: heroCandidate.title };
+      }
+      if (tmdbHero?.posterUrl) {
+        heroPoster = { src: tmdbHero.posterUrl, alt: heroCandidate.title };
+      }
+      if (tmdbHero?.voteAverage) {
+        heroScore = tmdbHero.voteAverage;
+      }
+    } catch {
+      // Giữ artwork mặc định nếu TMDB timeout
+    }
+
     const hero: HeroFeature = {
       ...heroCandidate,
+      poster: heroPoster,
+      backdrop: heroBackdrop,
       description:
         anyHero.description ||
         'Đắm chìm vào thế giới điện ảnh đỉnh cao với âm thanh vòm sống động và chất lượng hình ảnh sắc nét chuẩn TV trên FlexPhim.',
       durationLabel: anyHero.durationLabel || 'Full HD',
       genres: anyHero.genres?.length ? anyHero.genres : ['Điện ảnh', 'Hành động'],
-      matchScore: 99,
+      matchScore: heroScore,
     };
 
     const sections: HomeSection[] = [];
@@ -481,8 +541,9 @@ export async function getSmartCatalog(
   page: number,
   signal?: AbortSignal,
 ): Promise<{ items: MovieSummary[]; page: number; hasMore: boolean }> {
+  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL);
   const now = Date.now();
-  const shouldTryBackend = !isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS;
+  const shouldTryBackend = hasConfiguredBackend && (!isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS);
 
   if (shouldTryBackend) {
     lastProbeTime = now;
@@ -513,8 +574,9 @@ export async function getSmartCatalog(
 }
 
 export async function getSmartDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
+  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL);
   const now = Date.now();
-  const shouldTryBackend = !isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS;
+  const shouldTryBackend = hasConfiguredBackend && (!isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS);
 
   if (shouldTryBackend) {
     lastProbeTime = now;

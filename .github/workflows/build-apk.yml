@@ -1,0 +1,69 @@
+name: Build Android TV APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build & Package FlexPhim TV APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js & pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.5.0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Node Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build TV UI Web Assets
+        run: pnpm build
+
+      - name: Synchronize Web Assets to Android TV
+        run: pnpm sync:android
+
+      - name: Build Release APK with Gradle
+        working-directory: platforms/android-tv
+        run: |
+          chmod +x gradlew || gradle wrapper --gradle-version 8.5
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare APK Output
+        run: |
+          mkdir -p release-output
+          cp platforms/android-tv/app/build/outputs/apk/release/*.apk release-output/FlexPhim-TV.apk
+          ls -lh release-output/
+
+      - name: Upload FlexPhim-TV.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlexPhim-TV-APK
+          path: release-output/FlexPhim-TV.apk
+          if-no-files-found: error
+

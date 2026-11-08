@@ -73,6 +73,16 @@ export function useRemoteNavigation(ready: boolean, scope = 'home') {
       const direction = toDirection(event.key);
       if (event.defaultPrevented) return;
       if ((event.target as HTMLElement)?.tagName === 'INPUT' && ['ArrowLeft', 'ArrowRight', 'Backspace'].includes(event.key)) return;
+
+      // Hỗ trợ phím OK / D-pad Center trên các remote TV đặc thù (Fire TV, Android Box, Tizen)
+      if (event.key === "Select" || event.keyCode === 23) {
+        const current = document.activeElement as HTMLElement | null;
+        if (current && current.dataset.tvFocusable === "true" && current.tagName !== "INPUT") {
+          event.preventDefault();
+          current.click();
+          return;
+        }
+      }
       if (direction) {
         event.preventDefault();
         const elements = getFocusableElements();

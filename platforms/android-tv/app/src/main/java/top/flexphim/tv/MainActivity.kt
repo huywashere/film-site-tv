@@ -13,10 +13,12 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private var lastBackPressTime: Long = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +47,10 @@ class MainActivity : Activity() {
         settings.mediaPlaybackRequiresUserGesture = false
         settings.allowFileAccess = true
         settings.allowContentAccess = true
+        @Suppress("DEPRECATION")
+        settings.allowFileAccessFromFileURLs = true
+        @Suppress("DEPRECATION")
+        settings.allowUniversalAccessFromFileURLs = true
         settings.loadsImagesAutomatically = true
         settings.setSupportZoom(false)
         settings.builtInZoomControls = false
@@ -53,6 +59,11 @@ class MainActivity : Activity() {
         settings.loadWithOverviewMode = true
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.userAgentString = settings.userAgentString + " FlexPhimTV/1.0 (Android TV; SmartTV)"
+
+        webView.isVerticalScrollBarEnabled = false
+        webView.isHorizontalScrollBarEnabled = false
+        webView.overScrollMode = View.OVER_SCROLL_NEVER
 
         webView.isFocusable = true
         webView.isFocusableInTouchMode = true
@@ -78,8 +89,7 @@ class MainActivity : Activity() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_BACK -> {
-                    // Chuyển phím Back thành phím Escape chuẩn của TV UI
-                    injectKeyToWeb("Escape", 27)
+                    handleBackPress()
                     return true
                 }
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
@@ -104,6 +114,37 @@ class MainActivity : Activity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    private fun handleBackPress() {
+        val checkScript = """
+            (function() {
+                var hasOverlay = !!document.querySelector('.tv-fullscreen-overlay, .tv-player, [role="dialog"], .tv-movie-dialog');
+                var evt = new KeyboardEvent('keydown', {
+                    key: 'Escape',
+                    code: 'Escape',
+                    keyCode: 27,
+                    which: 27,
+                    bubbles: true,
+                    cancelable: true
+                });
+                document.dispatchEvent(evt);
+                return hasOverlay;
+            })();
+        """.trimIndent()
+
+        webView.evaluateJavascript(checkScript) { result ->
+            val hadOverlay = result == "true"
+            if (!hadOverlay) {
+                val currentTime = System.currentTimeMillis()
+                if (currentTime - lastBackPressTime < 2000) {
+                    finish()
+                } else {
+                    lastBackPressTime = currentTime
+                    Toast.makeText(this, "Nhấn Back lần nữa để thoát FlexPhim TV", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun injectKeyToWeb(key: String, keyCode: Int) {

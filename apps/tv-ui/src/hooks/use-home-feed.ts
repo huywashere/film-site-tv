@@ -13,16 +13,18 @@ export function useHomeFeed() {
       if (!controller.signal.aborted) setState({status: 'ready', data, source: 'api'});
     }).catch(async () => {
       if (controller.signal.aborted) return;
-      if (import.meta.env.DEV && import.meta.env.VITE_ALLOW_DEMO_DATA === 'true') {
-        try {
-          const directData = await directMovieProvider.getDirectHome(controller.signal);
-          if (!controller.signal.aborted) {
-            setState({ status: 'ready', data: directData, source: 'api' });
-            return;
-          }
-        } catch {
-          // Nguồn công khai lỗi, fallback sang fixture cục bộ
+      // Khi backend NestJS chưa chạy hoặc chạy TV độc lập, kết nối trực tiếp nguồn phim (KKPhim & NguonC)
+      try {
+        const directData = await directMovieProvider.getDirectHome(controller.signal);
+        if (!controller.signal.aborted) {
+          setState({ status: 'ready', data: directData, source: 'api' });
+          return;
         }
+      } catch (err) {
+        console.warn('Lỗi tải trực tiếp từ nguồn phim:', err);
+      }
+
+      if (import.meta.env.DEV && import.meta.env.VITE_ALLOW_DEMO_DATA === 'true') {
         if (!controller.signal.aborted) {
           setState({status: 'ready', data: demoHome, source: 'demo'});
         }

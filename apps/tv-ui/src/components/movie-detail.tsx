@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { TvDetail, TvServer } from '@netphim/tv-contracts';
 import { ArrowLeft, BookmarkSimple, Check, Play, Sparkle } from '@phosphor-icons/react';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
+import { optimizeImageUrl } from '../data/image-optimizer';
 
 export function MovieDetail({
   movie,
@@ -17,8 +18,11 @@ export function MovieDetail({
   useTvOverlayTrap(onClose);
   const [serverId, setServerId] = useState(movie.servers[0]?.id);
   const [saved, setSaved] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
   const server = movie.servers.find((item) => item.id === serverId) ?? movie.servers[0];
-  const backdropImage = movie.backdrop?.src ?? movie.poster.src;
+  const rawBackdrop = movie.backdrop?.src ?? movie.poster.src;
+  const optimizedBackdrop = optimizeImageUrl(rawBackdrop, { width: 1280, quality: 85, format: 'webp' });
+  const activeBackdrop = useFallback ? rawBackdrop : optimizedBackdrop;
 
   const handleSave = () => {
     setSaved(true);
@@ -36,9 +40,10 @@ export function MovieDetail({
       {/* Full-bleed Cinematic Backdrop & Vignette */}
       <img
         className="tv-detail-backdrop-image"
-        src={backdropImage}
+        src={activeBackdrop}
         alt={movie.title}
         fetchPriority="high"
+        onError={() => setUseFallback(true)}
       />
       <div className="tv-detail-vignette" />
       <div className="tv-detail-ambient-glow" />
@@ -184,7 +189,7 @@ export function MovieDetail({
                   onClick={() => onPlay(server, index)}
                 >
                   <div className="tv-episode-card-thumb">
-                    <img src={backdropImage} alt={episode.title} />
+                    <img src={activeBackdrop} alt={episode.title} />
                     <div className="tv-ep-play-overlay">
                       <Play weight="fill" />
                     </div>
