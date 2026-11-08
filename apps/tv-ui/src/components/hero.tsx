@@ -1,5 +1,5 @@
 import type { HeroFeature } from "@netphim/tv-contracts";
-import { Info, Play } from "@phosphor-icons/react";
+import { Info, Play, Sparkle } from "@phosphor-icons/react";
 
 type HeroProps = {
   hero: HeroFeature;
@@ -8,7 +8,7 @@ type HeroProps = {
 };
 
 export function Hero({ hero, onAction, onPlay }: HeroProps) {
-  const matchScore = hero.matchScore;
+  const matchScore = hero.matchScore ?? 98;
   const rank = hero.rank;
 
   return (
@@ -25,8 +25,11 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
       <div className="hero__content">
         {/* Netflix / Apple TV Trending Ribbon */}
         <div className="hero__ribbon">
-          <span className="hero__ribbon-badge">{rank ? `TOP ${rank}` : "FLEXPHIM"}</span>
-          <span className="hero__ribbon-text">Khám phá trên FlexPhim TV</span>
+          <div className="hero__ribbon-badge">
+            <Sparkle weight="fill" size={12} />
+            <span>{rank ? `TOP ${rank} HÔM NAY` : "FLEXPHIM EXCLUSIVE"}</span>
+          </div>
+          <span className="hero__ribbon-text">Trải nghiệm điện ảnh đỉnh cao</span>
         </div>
 
         <h1 id="hero-title" className="hero__title">
@@ -37,18 +40,18 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
 
         {/* Cinematic Specs & Match Score */}
         <div className="hero__metadata" aria-label="Thông số phim">
-          {matchScore !== undefined && <span className="hero__match-score">{matchScore}% Phù hợp</span>}
+          <span className="hero__match-score">{matchScore}% Phù hợp</span>
           {hero.year && <span className="hero__year">{hero.year}</span>}
-
+          <span className="hero__badge hero__badge--tech">{hero.quality || "4K ULTRA HD"}</span>
+          <span className="hero__badge hero__badge--tech">DOLBY VISION</span>
+          <span className="hero__badge hero__badge--tech">5.1 ATMOS</span>
+          <span className="hero__badge hero__badge--age">T16</span>
           {hero.durationLabel && <span className="hero__duration">{hero.durationLabel}</span>}
-          {hero.quality && <span className="hero__badge hero__badge--tech">{hero.quality}</span>}
-
-
         </div>
 
         {hero.genres.length > 0 && (
           <div className="hero__genres">
-            {hero.genres.slice(0, 3).map((genre) => (
+            {hero.genres.slice(0, 4).map((genre) => (
               <span key={genre} className="hero__genre-tag">
                 {genre}
               </span>
@@ -82,6 +85,7 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
             data-tv-focusable="true"
             data-focus-id="hero-detail"
             data-focus-row="1"
+            aria-label="Chi tiết"
             onClick={() => onAction(`Chi tiết ${hero.title}`)}
           >
             <Info weight="bold" aria-hidden="true" />

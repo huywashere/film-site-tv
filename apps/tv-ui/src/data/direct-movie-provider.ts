@@ -1,0 +1,543 @@
+import type { HeroFeature, HomeSection, MovieSummary, TvDetail, TvHomePayload, TvServer, TvServerEpisode, TvSource } from '@netphim/tv-contracts';
+import { tvClient } from './tv-client';
+
+let isBackendKnownOffline = false;
+let lastProbeTime = 0;
+const PROBE_INTERVAL_MS = 60_000;
+
+function normalizeCdnUrl(url?: string, cdn = 'https://phimimg.com'): string {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const cleanBase = cdn.replace(/\/$/, '');
+  const cleanPath = url.replace(/^\//, '');
+  return `${cleanBase}/${cleanPath}`;
+}
+
+export function normalizeKkMovie(item: any, cdn = 'https://phimimg.com'): MovieSummary {
+  const title = item.name || item.title || 'Phim';
+  const slug = item.slug || item._id || String(Date.now());
+  const posterSrc = normalizeCdnUrl(item.poster_url || item.thumb_url, cdn);
+  const backdropSrc = normalizeCdnUrl(item.thumb_url || item.poster_url, cdn);
+
+  const genres: string[] = Array.isArray(item.category)
+    ? item.category.map((c: any) => (typeof c === 'string' ? c : c.name)).filter(Boolean)
+    : [];
+
+  const country: string | undefined = Array.isArray(item.country) && item.country[0]
+    ? (typeof item.country[0] === 'string' ? item.country[0] : item.country[0].name)
+    : undefined;
+
+  return {
+    id: item._id || slug,
+    slug,
+    title,
+    originalTitle: item.origin_name || item.original_name,
+    year: Number(item.year) || undefined,
+    quality: item.quality || 'FHD',
+    poster: {
+      src: posterSrc,
+      alt: title,
+    },
+    backdrop: backdropSrc
+      ? {
+          src: backdropSrc,
+          alt: title,
+        }
+      : undefined,
+    matchScore: 98,
+    ...(genres.length ? { genres } : {}),
+    ...(country ? { country } : {}),
+  } as MovieSummary;
+}
+
+export function normalizeNguonCMovie(item: any): MovieSummary {
+  const title = item.name || 'Phim';
+  const slug = item.slug || String(Date.now());
+  const posterSrc = item.poster_url_webp || item.poster_url || item.thumb_url_webp || item.thumb_url || '';
+  const backdropSrc = item.thumb_url_webp || item.thumb_url || item.poster_url_webp || item.poster_url || '';
+
+  const genres: string[] = Array.isArray(item.category)
+    ? item.category.map((c: any) => (typeof c === 'string' ? c : c.name)).filter(Boolean)
+    : [];
+
+  return {
+    id: slug,
+    slug,
+    title,
+    originalTitle: item.original_name,
+    year: Number(item.year) || undefined,
+    quality: item.quality || 'HD',
+    poster: {
+      src: posterSrc,
+      alt: title,
+    },
+    backdrop: backdropSrc
+      ? {
+          src: backdropSrc,
+          alt: title,
+        }
+      : undefined,
+    matchScore: 95,
+    ...(genres.length ? { genres } : {}),
+  } as MovieSummary;
+}
+
+class DirectMovieProvider {
+  async getCatalog(
+    kind = 'latest',
+    query = '',
+    page = 1,
+    signal?: AbortSignal,
+  ): Promise<{ items: MovieSummary[]; page: number; hasMore: boolean }> {
+    const cleanQuery = query.trim();
+
+    // 1. Trường hợp Tìm kiếm theo từ khóa
+    if (cleanQuery) {
+      // Ưu tiên 1: KKPhim Search
+      try {
+        const res = await fetch(
+          `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(cleanQuery)}&page=${page}&limit=32`,
+          { signal, headers: { Accept: 'application/json' } },
+        );
+        if (res.ok) {
+          const json = await res.json();
+          const cdn = json.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com';
+          const rawItems = json.data?.items || [];
+          if (Array.isArray(rawItems) && rawItems.length > 0) {
+            const items = rawItems.map((it: any) => normalizeKkMovie(it, cdn));
+            return { items, page, hasMore: items.length >= 24 };
+          }
+        }
+      } catch {
+        // Fallback sang NguonC
+      }
+
+      // Dự phòng: NguonC Search
+      try {
+        const nRes = await fetch(
+          `https://phim.nguonc.com/api/films/search?keyword=${encodeURIComponent(cleanQuery)}&page=${page}`,
+          { signal, headers: { Accept: 'application/json' } },
+        );
+        if (nRes.ok) {
+          const nJson = await nRes.json();
+          const rawItems = nJson.items || [];
+          if (Array.isArray(rawItems) && rawItems.length > 0) {
+            const items = rawItems.map((it: any) => normalizeNguonCMovie(it));
+            return { items, page, hasMore: items.length >= 10 };
+          }
+        }
+      } catch {
+        // Không tìm thấy
+      }
+
+      return { items: [], page, hasMore: false };
+    }
+
+    // 2. Trường hợp duyệt theo Tab / Thể loại
+    let kkPath = '';
+    let nguoncCategory = '';
+
+    switch (kind) {
+      case 'anime':
+        kkPath = `/v1/api/danh-sach/hoat-hinh?page=${page}&limit=32`;
+        nguoncCategory = 'hoat-hinh';
+        break;
+      case 'series':
+        kkPath = `/v1/api/danh-sach/phim-bo?page=${page}&limit=32`;
+        nguoncCategory = 'phim-bo';
+        break;
+      case 'single':
+        kkPath = `/v1/api/danh-sach/phim-le?page=${page}&limit=32`;
+        nguoncCategory = 'phim-le';
+        break;
+      case 'theatrical':
+        kkPath = `/v1/api/danh-sach/phim-chieu-rap?page=${page}&limit=32`;
+        nguoncCategory = 'phim-chieu-rap';
+        break;
+      case 'tvshows':
+        kkPath = `/v1/api/danh-sach/tv-shows?page=${page}&limit=32`;
+        nguoncCategory = 'tv-shows';
+        break;
+      case 'latest':
+      default:
+        kkPath = `/danh-sach/phim-moi-cap-nhat?page=${page}`;
+        nguoncCategory = 'phim-moi-cap-nhat';
+        break;
+    }
+
+    // Thử KKPhim trước
+    try {
+      const res = await fetch(`https://phimapi.com${kkPath}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const cdn = json.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com';
+        const rawItems = json.data?.items || json.items || [];
+        if (Array.isArray(rawItems) && rawItems.length > 0) {
+          const items = rawItems.map((it: any) => normalizeKkMovie(it, cdn));
+          return { items, page, hasMore: items.length >= 20 };
+        }
+      }
+    } catch {
+      // Chuyển sang NguonC
+    }
+
+    // Dự phòng NguonC
+    if (nguoncCategory) {
+      try {
+        const path =
+          nguoncCategory === 'phim-moi-cap-nhat'
+            ? `https://phim.nguonc.com/api/films/phim-moi-cap-nhat?page=${page}`
+            : `https://phim.nguonc.com/api/films/danh-sach/${nguoncCategory}?page=${page}`;
+        const nRes = await fetch(path, {
+          signal,
+          headers: { Accept: 'application/json' },
+        });
+        if (nRes.ok) {
+          const nJson = await nRes.json();
+          const rawItems = nJson.items || [];
+          if (Array.isArray(rawItems) && rawItems.length > 0) {
+            const items = rawItems.map((it: any) => normalizeNguonCMovie(it));
+            return { items, page, hasMore: items.length >= 10 };
+          }
+        }
+      } catch {
+        // NguonC cũng lỗi
+      }
+    }
+
+    throw new Error('Không thể tải danh sách phim từ các nguồn cung cấp.');
+  }
+
+  async getDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
+    const cleanSlug = encodeURIComponent(slug.trim());
+    let detail: TvDetail | null = null;
+
+    // 1. Thử KKPhim Detail
+    try {
+      const res = await fetch(`https://phimapi.com/phim/${cleanSlug}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.status && json.movie) {
+          const m = json.movie;
+          const cdn = 'https://phimimg.com';
+          const title = m.name || 'Phim';
+          const posterSrc = normalizeCdnUrl(m.poster_url || m.thumb_url, cdn);
+          const backdropSrc = normalizeCdnUrl(m.thumb_url || m.poster_url, cdn);
+          const cleanContent = (m.content || '').replace(/<[^>]*>?/gm, '').trim();
+
+          const servers: TvServer[] = (json.episodes || [])
+            .map((srv: any, sIdx: number) => {
+              const srvName = srv.server_name || `Nguồn #${sIdx + 1}`;
+              const srvId = `kkphim-${srvName.toLowerCase().replace(/[^a-z0-9]/g, '-') || String(sIdx + 1)}`;
+              const episodes: TvServerEpisode[] = (srv.server_data || [])
+                .map((ep: any, eIdx: number) => {
+                  const epKey = ep.slug || `tap-${eIdx + 1}`;
+                  const epTitle = ep.name || `Tập ${eIdx + 1}`;
+                  const sources: TvSource[] = [];
+                  if (ep.link_m3u8) {
+                    sources.push({
+                      id: `${slug}-${epKey}-hls`,
+                      kind: 'hls',
+                      url: ep.link_m3u8,
+                    });
+                  }
+                  if (ep.link_embed) {
+                    sources.push({
+                      id: `${slug}-${epKey}-embed`,
+                      kind: 'embed',
+                      url: ep.link_embed,
+                    });
+                  }
+                  return {
+                    id: `${slug}-${epKey}`,
+                    key: epKey,
+                    title: epTitle,
+                    sources,
+                    subtitles: [],
+                  };
+                })
+                .filter((ep: TvServerEpisode) => ep.sources.length > 0);
+
+              return {
+                id: srvId,
+                provider: 'kkphim',
+                label: srvName,
+                episodes,
+              };
+            })
+            .filter((s: TvServer) => s.episodes.length > 0);
+
+          if (servers.length > 0) {
+            detail = {
+              id: m._id || m.slug || slug,
+              slug: m.slug || slug,
+              title,
+              originalTitle: m.origin_name,
+              description: cleanContent || 'Thưởng thức phim chất lượng cao trên FlexPhim TV.',
+              year: Number(m.year) || undefined,
+              quality: m.quality || 'FHD',
+              durationLabel: m.time || m.episode_current || 'Trọn bộ',
+              genres: Array.isArray(m.category)
+                ? m.category.map((c: any) => c.name).filter(Boolean)
+                : ['Điện ảnh'],
+              poster: { src: posterSrc, alt: title },
+              backdrop: backdropSrc ? { src: backdropSrc, alt: title } : undefined,
+              matchScore: 98,
+              servers,
+            };
+          }
+        }
+      }
+    } catch {
+      // KKPhim không tìm thấy hoặc lỗi
+    }
+
+    // 2. Thử NguonC Detail (lấy nguồn phát bổ sung hoặc làm nguồn chính)
+    try {
+      const nRes = await fetch(`https://phim.nguonc.com/api/film/${cleanSlug}`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (nRes.ok) {
+        const nJson = await nRes.json();
+        if (nJson.status === 'success' && nJson.movie) {
+          const m = nJson.movie;
+          const title = m.name || 'Phim';
+          const posterSrc = m.poster_url_webp || m.poster_url || m.thumb_url || '';
+          const backdropSrc = m.thumb_url_webp || m.thumb_url || m.poster_url || '';
+          const cleanContent = (m.description || '').replace(/<[^>]*>?/gm, '').trim();
+
+          const nguoncServers: TvServer[] = (m.episodes || [])
+            .map((srv: any, sIdx: number) => {
+              const srvName = srv.server_name || `NguonC #${sIdx + 1}`;
+              const episodes: TvServerEpisode[] = (srv.items || [])
+                .map((ep: any, eIdx: number) => {
+                  const epKey = ep.slug || `tap-${eIdx + 1}`;
+                  const epTitle = ep.name
+                    ? ep.name.startsWith('Tập')
+                      ? ep.name
+                      : `Tập ${ep.name}`
+                    : `Tập ${eIdx + 1}`;
+                  const sources: TvSource[] = [];
+                  if (ep.m3u8) {
+                    sources.push({ id: `${slug}-${epKey}-nc-hls`, kind: 'hls', url: ep.m3u8 });
+                  }
+                  if (ep.embed) {
+                    sources.push({ id: `${slug}-${epKey}-nc-embed`, kind: 'embed', url: ep.embed });
+                  }
+                  return {
+                    id: `${slug}-${epKey}-nc`,
+                    key: epKey,
+                    title: epTitle,
+                    sources,
+                    subtitles: [],
+                  };
+                })
+                .filter((ep: TvServerEpisode) => ep.sources.length > 0);
+
+              return {
+                id: `nguonc-${sIdx + 1}`,
+                provider: 'nguonc',
+                label: srvName,
+                episodes,
+              };
+            })
+            .filter((s: TvServer) => s.episodes.length > 0);
+
+          if (detail) {
+            detail.servers = [...detail.servers, ...nguoncServers];
+          } else if (nguoncServers.length > 0) {
+            detail = {
+              id: m.slug || slug,
+              slug: m.slug || slug,
+              title,
+              originalTitle: m.original_name,
+              description: cleanContent || 'Thưởng thức phim chất lượng cao trên FlexPhim TV.',
+              year: Number(m.year) || undefined,
+              quality: m.quality || 'HD',
+              durationLabel: m.time || m.current_episode || 'Trọn bộ',
+              genres: Array.isArray(m.category)
+                ? m.category.map((c: any) => c.name).filter(Boolean)
+                : ['Điện ảnh'],
+              poster: { src: posterSrc, alt: title },
+              backdrop: backdropSrc ? { src: backdropSrc, alt: title } : undefined,
+              matchScore: 95,
+              servers: nguoncServers,
+            };
+          }
+        }
+      }
+    } catch {
+      // NguonC không tìm thấy
+    }
+
+    if (detail && detail.servers.length > 0) {
+      return detail;
+    }
+
+    throw new Error('Không tìm thấy nguồn phát trực tiếp cho bộ phim này.');
+  }
+
+  async getDirectHome(signal?: AbortSignal): Promise<TvHomePayload> {
+    const [latestRes, seriesRes, singleRes, animeRes] = await Promise.allSettled([
+      this.getCatalog('latest', '', 1, signal),
+      this.getCatalog('series', '', 1, signal),
+      this.getCatalog('single', '', 1, signal),
+      this.getCatalog('anime', '', 1, signal),
+    ]);
+
+    const latestItems = latestRes.status === 'fulfilled' ? latestRes.value.items : [];
+    const seriesItems = seriesRes.status === 'fulfilled' ? seriesRes.value.items : [];
+    const singleItems = singleRes.status === 'fulfilled' ? singleRes.value.items : [];
+    const animeItems = animeRes.status === 'fulfilled' ? animeRes.value.items : [];
+
+    const heroCandidate = latestItems[0] || seriesItems[0] || singleItems[0];
+    if (!heroCandidate) {
+      throw new Error('Không lấy được dữ liệu phim trang chủ từ nguồn công khai');
+    }
+
+    const anyHero = heroCandidate as any;
+    const hero: HeroFeature = {
+      ...heroCandidate,
+      description:
+        anyHero.description ||
+        'Đắm chìm vào thế giới điện ảnh đỉnh cao với âm thanh vòm sống động và chất lượng hình ảnh sắc nét chuẩn TV trên FlexPhim.',
+      durationLabel: anyHero.durationLabel || 'Full HD',
+      genres: anyHero.genres?.length ? anyHero.genres : ['Điện ảnh', 'Hành động'],
+      matchScore: 99,
+    };
+
+    const sections: HomeSection[] = [];
+
+    if (latestItems.length >= 4) {
+      sections.push({
+        id: 'top-10',
+        title: 'Top 10 hôm nay',
+        variant: 'top10',
+        items: latestItems.slice(0, 10).map((it, idx) => ({ ...it, rank: idx + 1 })),
+      });
+    }
+
+    if (seriesItems.length > 0) {
+      sections.push({
+        id: 'series',
+        title: 'Phim bộ đặc sắc',
+        variant: 'standard',
+        items: seriesItems.slice(0, 16),
+      });
+    }
+
+    if (singleItems.length > 0) {
+      sections.push({
+        id: 'single',
+        title: 'Phim lẻ chọn lọc',
+        variant: 'standard',
+        items: singleItems.slice(0, 16),
+      });
+    }
+
+    if (animeItems.length > 0) {
+      sections.push({
+        id: 'anime',
+        title: 'Anime & Hoạt hình',
+        variant: 'standard',
+        items: animeItems.slice(0, 16),
+      });
+    }
+
+    if (latestItems.length > 10) {
+      sections.push({
+        id: 'latest',
+        title: 'Mới cập nhật',
+        variant: 'standard',
+        items: latestItems.slice(10, 26),
+      });
+    }
+
+    return {
+      hero,
+      sections,
+      generatedAt: new Date().toISOString(),
+    };
+  }
+}
+
+export const directMovieProvider = new DirectMovieProvider();
+
+/**
+ * Helper gọi API thông minh: Thử Backend VPS trước với timeout ngắn.
+ * Nếu Backend VPS không phản hồi hoặc đang offline, tự động chuyển sang Direct Movie Provider
+ * để đảm bảo trên TV không bao giờ bị đứng màn hình hay báo lỗi tải nguồn.
+ */
+export async function getSmartCatalog(
+  kind: string,
+  query: string,
+  page: number,
+  signal?: AbortSignal,
+): Promise<{ items: MovieSummary[]; page: number; hasMore: boolean }> {
+  const now = Date.now();
+  const shouldTryBackend = !isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS;
+
+  if (shouldTryBackend) {
+    lastProbeTime = now;
+    const timeoutController = new AbortController();
+    const timeoutId = window.setTimeout(() => timeoutController.abort(), 2000);
+
+    const onAbort = () => timeoutController.abort();
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+
+    try {
+      const result = await tvClient.getCatalog(kind, query, page, timeoutController.signal);
+      isBackendKnownOffline = false;
+      return {
+        items: result.items,
+        page: result.page,
+        hasMore: result.items.length >= 24,
+      };
+    } catch {
+      isBackendKnownOffline = true;
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  // Fallback trực tiếp tới nhà cung cấp nguồn phim công khai
+  return directMovieProvider.getCatalog(kind, query, page, signal);
+}
+
+export async function getSmartDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
+  const now = Date.now();
+  const shouldTryBackend = !isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS;
+
+  if (shouldTryBackend) {
+    lastProbeTime = now;
+    const timeoutController = new AbortController();
+    const timeoutId = window.setTimeout(() => timeoutController.abort(), 2000);
+
+    const onAbort = () => timeoutController.abort();
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
+
+    try {
+      const data = await tvClient.getDetail(slug, timeoutController.signal);
+      if (Array.isArray(data.servers) && data.servers.length > 0) {
+        isBackendKnownOffline = false;
+        return data;
+      }
+    } catch {
+      isBackendKnownOffline = true;
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (signal) signal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  return directMovieProvider.getDetail(slug, signal);
+}
+

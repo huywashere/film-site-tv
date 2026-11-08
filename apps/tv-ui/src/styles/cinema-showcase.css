@@ -1,0 +1,1015 @@
+/* ==========================================================================
+   FLEXPHIM TV - CINEMATIC SHOWCASE DESIGN SYSTEM (NETFLIX & APPLE TV+ GRADE)
+   ========================================================================== */
+
+/* Fullscreen Immersion Overlays (Replaces cramped modal popups) */
+.tv-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  width: 100vw;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #06040e;
+  color: #ffffff;
+  animation: tv-cinema-fade-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  scrollbar-width: none;
+}
+
+.tv-fullscreen-overlay::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes tv-cinema-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ==========================================================================
+   1. MOVIE DETAIL SHOWCASE (FULL-SCREEN IMMERSIVE BACKDROP VIEW)
+   ========================================================================== */
+.tv-detail-showcase {
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-detail-backdrop-image {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 72vw;
+  height: 80vh;
+  object-fit: cover;
+  object-position: center top;
+  z-index: 0;
+  filter: brightness(0.88) contrast(1.08);
+  pointer-events: none;
+}
+
+.tv-detail-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, #06040e 0%, rgba(6, 4, 14, 0.98) 32%, rgba(6, 4, 14, 0.72) 58%, rgba(6, 4, 14, 0.2) 85%, transparent 100%),
+    linear-gradient(0deg, #06040e 0%, rgba(6, 4, 14, 0.96) 24%, rgba(6, 4, 14, 0.4) 55%, transparent 80%),
+    linear-gradient(180deg, rgba(6, 4, 14, 0.8) 0%, transparent 20%);
+  pointer-events: none;
+}
+
+.tv-detail-ambient-glow {
+  position: fixed;
+  top: 20%;
+  left: 10%;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.22) 0%, rgba(99, 102, 241, 0.1) 40%, transparent 70%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tv-detail-content {
+  position: relative;
+  z-index: 2;
+  padding: 36px var(--page-gutter) 90px;
+  max-width: 1760px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Header Navigation Bar inside Detail */
+.tv-detail-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 30px;
+}
+
+.tv-btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border-radius: var(--radius-btn);
+  background: #140d28;
+  border: 1.5px solid rgba(168, 85, 247, 0.35);
+  color: #e5e7eb;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  transition: transform 180ms var(--ease-spring), background 180ms ease, box-shadow 180ms ease;
+}
+
+.tv-btn-back:focus-visible {
+  background: #ffffff;
+  color: #050608;
+  border-color: #ffffff;
+  border-radius: var(--radius-btn);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.7);
+  outline: none;
+}
+
+.tv-detail-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.tv-breadcrumb-brand {
+  color: #b69cff;
+  letter-spacing: 0.08em;
+}
+
+.tv-breadcrumb-sep {
+  opacity: 0.4;
+}
+
+/* Hero Showcase inside Detail */
+.tv-detail-hero {
+  max-width: min(800px, 60vw);
+  margin-bottom: 48px;
+  animation: hero-enter 400ms var(--ease-tv) both;
+}
+
+.tv-detail-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
+}
+
+.tv-ribbon-sparkle {
+  color: #fef08a;
+}
+
+.tv-detail-title {
+  margin: 0;
+  font-size: clamp(40px, 3.8vw, 68px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: #ffffff;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.95);
+}
+
+.tv-detail-original-title {
+  margin: 8px 0 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.tv-detail-metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tv-badge-match {
+  color: #46d369;
+  text-shadow: 0 0 16px rgba(70, 211, 105, 0.5);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.tv-meta-year,
+.tv-meta-ep-count {
+  color: #d1d5db;
+}
+
+.tv-badge-quality,
+.tv-badge-audio,
+.tv-badge-age {
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tv-badge-quality {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.tv-badge-audio {
+  background: rgba(124, 58, 237, 0.2);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  color: #ddd6fe;
+}
+
+.tv-badge-age {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.tv-detail-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tv-genre-pill {
+  padding: 4px 14px;
+  border-radius: var(--radius-btn-sm);
+  background: #140d28;
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  color: #c5c7d0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tv-detail-synopsis {
+  margin: 18px 0 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #d1d5db;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Detail Action Buttons */
+.tv-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.tv-btn-play-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 36px;
+  border-radius: var(--radius-btn);
+  background: #ffffff;
+  color: #050608;
+  font-size: 16px;
+  font-weight: 800;
+  border: 1.5px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  transition: transform 180ms var(--ease-spring), box-shadow 180ms ease;
+}
+
+.tv-btn-play-hero svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tv-btn-play-hero:focus-visible {
+  background: #ffffff;
+  color: #050608;
+  border-radius: var(--radius-btn);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px #ffffff, 0 20px 48px rgba(255, 255, 255, 0.45);
+  outline: none;
+}
+
+.tv-btn-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: var(--radius-btn);
+  background: #140d28;
+  border: 1.5px solid rgba(168, 85, 247, 0.4);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+  transition: transform 180ms var(--ease-spring), background 180ms ease;
+}
+
+.tv-btn-save svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tv-btn-save:focus-visible {
+  background: #ffffff;
+  color: #050608;
+  border-color: #ffffff;
+  border-radius: var(--radius-btn);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px #ffffff, 0 16px 36px rgba(0, 0, 0, 0.8);
+  outline: none;
+}
+
+/* Sections in Detail Showcase */
+.tv-detail-section {
+  margin-top: 40px;
+}
+
+.tv-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0 0 18px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.tv-section-subtitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* Server Selector Framed Chips */
+.tv-source-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tv-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-btn);
+  background: #140d28;
+  border: 1.5px solid rgba(168, 85, 247, 0.3);
+  color: #e5e7eb;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 180ms var(--ease-spring), background 180ms ease;
+}
+
+.tv-source-pill.is-active {
+  background: #251647;
+  border-color: #a855f7;
+  color: #ffffff;
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+}
+
+.tv-source-pill-badge {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(168, 85, 247, 0.2);
+  color: #d8b4fe;
+  text-transform: uppercase;
+}
+
+.tv-source-pill:focus-visible {
+  background: #ffffff;
+  color: #050608;
+  border-color: #ffffff;
+  border-radius: var(--radius-btn);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3.5px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.75);
+  outline: none;
+}
+
+.tv-source-pill:focus-visible .tv-source-pill-badge {
+  background: rgba(0, 0, 0, 0.15);
+  color: #050608;
+}
+
+/* Episode Rail / Cards */
+.tv-episode-rail {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 14px;
+}
+
+.tv-episode-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-card);
+  outline: none;
+  transition: transform 180ms var(--ease-spring);
+}
+
+.tv-episode-card-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: #11141c;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transition: border-color 180ms ease, transform 180ms var(--ease-spring);
+}
+
+.tv-episode-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.9);
+}
+
+.tv-ep-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 8, 0.35);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.tv-ep-play-overlay svg {
+  width: 36px;
+  height: 36px;
+  color: #ffffff;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.8));
+}
+
+.tv-ep-num-badge {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(5, 6, 8, 0.85);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tv-episode-card-meta {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tv-ep-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #e5e7eb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-ep-quality {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.tv-episode-card:focus-visible .tv-episode-card-thumb {
+  border-color: #ffffff;
+  transform: translateY(-6px) scale(1.06);
+  box-shadow: 0 0 0 3px #ffffff, 0 18px 40px rgba(0, 0, 0, 0.9), 0 0 32px rgba(124, 58, 237, 0.4);
+}
+
+.tv-episode-card:focus-visible .tv-ep-play-overlay {
+  opacity: 1;
+}
+
+.tv-episode-card:focus-visible .tv-ep-title {
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   2. BROWSE & CATALOG SHOWCASE (FULLSCREEN VIEW)
+   ========================================================================== */
+.tv-catalog-showcase {
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-catalog-ambient-glow {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80vw;
+  height: 350px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(168, 85, 247, 0.2) 0%, rgba(99, 102, 241, 0.08) 45%, transparent 70%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tv-catalog-container {
+  position: relative;
+  z-index: 2;
+  padding: 36px var(--page-gutter) 90px;
+  max-width: 1760px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.tv-catalog-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.tv-catalog-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.tv-catalog-title {
+  margin: 0;
+  font-size: clamp(28px, 2.8vw, 42px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.tv-catalog-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(124, 58, 237, 0.2);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.tv-filter-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #a4a2b3;
+  min-width: 100px;
+}
+
+.tv-catalog-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.tv-btn-load-more {
+  padding: 14px 44px;
+  font-size: 16px;
+  font-weight: 800;
+  border-radius: var(--radius-btn);
+  background: #140d28;
+  border: 1.5px solid rgba(168, 85, 247, 0.4);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+  transition: transform 180ms var(--ease-spring), background 180ms ease, box-shadow 180ms ease;
+}
+
+.tv-btn-load-more:focus-visible {
+  background: #ffffff;
+  color: #050608;
+  border-color: #ffffff;
+  border-radius: var(--radius-btn);
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3.5px #ffffff, 0 0 24px rgba(168, 85, 247, 0.6);
+  outline: none;
+}
+
+.tv-browse-state-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 60px 0;
+  color: #c5c7d0;
+  font-size: 18px;
+}
+
+.tv-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: #7c3aed;
+  border-radius: 50%;
+  animation: tv-spin 0.8s linear infinite;
+}
+
+@keyframes tv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   3. ACCOUNT & DEVICE PAIRING SHOWCASE (APPLE TV 4K STYLE)
+   ========================================================================== */
+.tv-account-showcase {
+  display: grid;
+  place-items: center;
+  padding: 40px var(--page-gutter);
+}
+
+.tv-account-backdrop-glow {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(124, 58, 237, 0.18) 0%, transparent 65%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.tv-account-container {
+  position: relative;
+  z-index: 2;
+  width: min(1200px, 92vw);
+  background: rgba(14, 17, 24, 0.85);
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 28px;
+  padding: 44px 56px;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.tv-account-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 36px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tv-account-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tv-account-sparkle {
+  color: #7c3aed;
+  font-size: 20px;
+}
+
+.tv-account-pair-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+.tv-account-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 36px rgba(124, 58, 237, 0.35);
+}
+
+.tv-account-qr-img {
+  width: 280px;
+  height: 280px;
+  object-fit: contain;
+}
+
+.tv-account-qr-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #07080b;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.tv-account-qr-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 280px;
+  height: 280px;
+  color: #737680;
+  gap: 12px;
+}
+
+.tv-account-status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: rgba(124, 58, 237, 0.2);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  color: #c4b5fd;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.tv-account-title {
+  margin: 0 0 10px;
+  font-size: clamp(30px, 2.5vw, 42px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.tv-account-desc {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #b8b8c5;
+  margin: 0 0 28px;
+}
+
+.tv-account-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tv-account-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.tv-step-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #7c3aed;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.tv-step-title {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.tv-account-url {
+  font-size: 18px;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.tv-pair-code-display {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.tv-code-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 60px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  font-size: 28px;
+  font-weight: 900;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.tv-account-footer-actions {
+  margin-top: 32px;
+}
+
+/* Logged-In Profile Card */
+.tv-account-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 30px 0;
+}
+
+.tv-account-avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+  font-weight: 900;
+  color: #ffffff;
+  box-shadow: 0 16px 40px rgba(124, 58, 237, 0.4);
+  border: 3px solid rgba(255, 255, 255, 0.3);
+}
+
+.tv-account-profile-info h2 {
+  margin: 6px 0 10px;
+  font-size: 36px;
+  font-weight: 900;
+}
+
+.tv-account-profile-info p {
+  color: #b8b8c5;
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 0 24px;
+}
+
+/* ==========================================================================
+   4. iQIYI & WeTV ASIAN STREAMING DESIGN SIGNATURES (ROYAL PURPLE THEME)
+   ========================================================================== */
+
+/* iQIYI / WeTV Exclusive Badge on Movie Cards (Royal Neon Purple) */
+.movie-card__badge-exclusive {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.6);
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Card Focus with Asian Streaming Neon Amethyst Glow */
+.movie-card:focus-visible .movie-card__artwork {
+  border-color: #ffffff !important;
+  transform: translateY(-8px) scale(1.07) !important;
+  box-shadow:
+    0 0 0 3.5px #ffffff,
+    0 0 38px rgba(168, 85, 247, 0.65),
+    0 24px 50px -10px rgba(0, 0, 0, 0.95) !important;
+}
+
+/* iQIYI Section Headings: Vibrant Purple Vertical Accent Bars */
+.movie-rail h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.movie-rail h2::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #c084fc 0%, #7c3aed 100%);
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.75);
+  flex-shrink: 0;
+}
+
+.movie-rail--top10 h2::before {
+  background: linear-gradient(180deg, #e879f9 0%, #9333ea 100%);
+  box-shadow: 0 0 16px rgba(232, 121, 249, 0.75);
+}
+
+.movie-rail--continue h2::before {
+  background: linear-gradient(180deg, #a78bfa 0%, #6366f1 100%);
+  box-shadow: 0 0 16px rgba(167, 139, 250, 0.75);
+}
+
+/* WeTV Active Top Navigation Indicator (Amethyst Underline & Halo) */
+.nav-button--active {
+  background: rgba(168, 85, 247, 0.16) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(168, 85, 247, 0.35) !important;
+  box-shadow: inset 0 -3px 0 0 #a855f7, 0 0 20px rgba(168, 85, 247, 0.5) !important;
+}
+
+.nav-button:focus-visible {
+  background: #ffffff !important;
+  color: #07050e !important;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 28px rgba(168, 85, 247, 0.65) !important;
+}
+
+.nav-button:focus-visible .nav-button__icon {
+  color: #7c3aed !important;
+}
+
+/* iQIYI Royal Purple Category Framed Filter Chips */
+.tv-filter-chip {
+  border-radius: var(--radius-btn-sm) !important;
+  background: #140d28 !important;
+  border: 1.5px solid rgba(168, 85, 247, 0.3) !important;
+  color: #d1d5db !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.tv-filter-chip.is-active {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
+  border-color: #c084fc !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.6) !important;
+}
+
+.tv-filter-chip:focus-visible {
+  background: #ffffff !important;
+  color: #07050e !important;
+  border-radius: var(--radius-btn-sm) !important;
+  box-shadow: 0 0 0 3px #ffffff, 0 0 22px rgba(168, 85, 247, 0.5) !important;
+}
+
+/* WeTV Style Hero Play Button */
+.hero__btn-play svg {
+  color: #7c3aed;
+}
+
+.hero__btn-play:focus-visible {
+  box-shadow: 0 0 0 4px #ffffff, 0 0 42px rgba(168, 85, 247, 0.7), 0 20px 40px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Detail Hero Play Button */
+.tv-btn-play-hero svg {
+  color: #7c3aed;
+}
+
+.tv-btn-play-hero:focus-visible {
+  box-shadow: 0 0 0 4px #ffffff, 0 0 42px rgba(168, 85, 247, 0.7), 0 20px 48px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* WeTV / iQIYI VIP Gold & Purple Ribbon */
+.hero__ribbon-badge {
+  background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%) !important;
+  box-shadow: 0 4px 18px rgba(168, 85, 247, 0.55) !important;
+  color: #ffffff !important;
+}
+
+/* Detail Active Server Chip */
+.tv-server-chip.is-active {
+  background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%) !important;
+  border-color: #c084fc !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.6) !important;
+}
+
+/* Focus on Back Button inside Detail & Catalog */
+.tv-btn-back:focus-visible {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 24px rgba(168, 85, 247, 0.55), 0 12px 28px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* Focus on Episode Card */
+.tv-ep-item:focus-visible {
+  box-shadow: 0 0 0 3px #ffffff, 0 0 26px rgba(168, 85, 247, 0.6), 0 16px 36px rgba(0, 0, 0, 0.85) !important;
+}
+
+
+

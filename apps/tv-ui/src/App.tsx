@@ -11,6 +11,7 @@ import { AccountPanel } from './components/account-panel';
 import { TvDialog } from './components/tv-dialog';
 import { playbackForServer } from './data/movie-provider';
 import { tvClient, setTvAccessToken } from './data/tv-client';
+import { getSmartDetail } from './data/direct-movie-provider';
 import { tvStorage } from './data/tv-storage';
 import { useHomeFeed } from './hooks/use-home-feed';
 import { useRemoteNavigation } from './hooks/use-remote-navigation';
@@ -114,7 +115,7 @@ export function App() {
     rememberFocus(); requestRef.current?.abort();
     const controller = new AbortController(); requestRef.current = controller; setLoading(true);
     try {
-      const data = await tvClient.getDetail(movie.slug, controller.signal);
+      const data = await getSmartDetail(movie.slug, controller.signal);
       if (controller.signal.aborted) return;
       if (!Array.isArray(data.servers)) throw new Error('Dữ liệu nguồn phát không hợp lệ');
       activeDetail.current = data;
@@ -125,7 +126,16 @@ export function App() {
   };
   const saveProgress = useCallback((progress: number, duration: number, episode: string) => {
     if (!playbackItem || !Number.isFinite(progress) || !Number.isFinite(duration) || duration <= 0) return;
-    const data = {movieId: playbackItem.id, movieTitle: playbackItem.title, movieThumb: playbackItem.posterUrl, episode, progress, duration, serverName: playbackItem.serverLabel};
+    const movieThumb = playbackItem.posterUrl?.startsWith('https://') ? playbackItem.posterUrl : undefined;
+    const data = {
+      movieId: playbackItem.id,
+      movieTitle: playbackItem.title,
+      movieThumb,
+      episode,
+      progress: Math.floor(progress),
+      duration: Math.floor(duration),
+      serverName: playbackItem.serverLabel,
+    };
     tvStorage.saveLocalHistory(data);
     setHistory(previous => [data, ...previous.filter(entry => entry.movieId !== data.movieId || entry.episode !== episode)]);
     if (user) {

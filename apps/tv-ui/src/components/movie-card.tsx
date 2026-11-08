@@ -68,6 +68,11 @@ export function MovieCard({
           {/* Apple TV Specular Sheen & Overlay */}
           <span className="movie-card__sheen" aria-hidden="true" />
 
+          {/* iQIYI / WeTV Exclusive Badge */}
+          {!isContinue && (
+            <span className="movie-card__badge-exclusive">ĐỘC QUYỀN</span>
+          )}
+
           {/* Media Badges */}
           {movie.quality && !isContinue && (
             <span className="movie-card__quality">{movie.quality}</span>

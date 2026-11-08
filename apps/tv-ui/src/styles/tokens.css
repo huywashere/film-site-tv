@@ -6,39 +6,52 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Deep Space Obsidian Canvas */
-  --color-canvas: #07080b;
-  --color-surface: #0e1117;
-  --color-surface-raised: #151922;
+  /* Deep Space Obsidian Amethyst Canvas (WeTV & iQIYI Asian Streaming Luxury Dark Canvas) */
+  --color-canvas: #07050e;
+  --color-surface: #100b20;
+  --color-surface-raised: #181130;
   --color-text: #ffffff;
-  --color-text-secondary: #c5c7d0;
-  --color-text-muted: #8b8e99;
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-text-secondary: #d8b4fe;
+  --color-text-muted: #948aa8;
+  --color-border: rgba(168, 85, 247, 0.18);
+  --color-border-subtle: rgba(168, 85, 247, 0.08);
 
-  /* Cinematic Brand Accents */
-  --color-accent: #7c3aed;
-  --color-accent-strong: #6d28d9;
+  /* Cinematic Brand Accents - DOMINANT ROYAL PURPLE & NEON AMETHYST */
+  --color-accent: #8b5cf6;
+  --color-accent-strong: #7c3aed;
+  --color-accent-neon: #a855f7;
+  --color-accent-light: #c084fc;
+  --color-accent-glow: rgba(168, 85, 247, 0.6);
+  --color-accent-gradient: linear-gradient(135deg, #9333ea 0%, #6366f1 100%);
   --color-netflix-red: #e50914;
   --color-score-green: #46d369;
   --color-gold-badge: #f59e0b;
 
-  /* Apple TV+ Frosted Glass Tokens */
-  --glass-surface: rgba(14, 17, 24, 0.72);
-  --glass-surface-elevated: rgba(22, 26, 38, 0.86);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+  /* Asian Streaming Signature Tokens (WeTV & iQIYI in Royal Amethyst Palette) */
+  --color-asian-purple: #a855f7;
+  --color-asian-purple-glow: rgba(168, 85, 247, 0.6);
+  --color-vip-gold: #f5a623;
+  --color-vip-gold-glow: rgba(245, 166, 35, 0.45);
+
+  /* Apple TV+ Frosted Glass Tokens with Atmospheric Purple Hue */
+  --glass-surface: rgba(16, 11, 32, 0.78);
+  --glass-surface-elevated: rgba(24, 17, 48, 0.88);
+  --glass-border: rgba(168, 85, 247, 0.22);
+  --glass-highlight: inset 0 1px 0 0 rgba(216, 180, 254, 0.3);
   --glass-blur: blur(28px) saturate(190%);
 
-  /* Apple TV Luminous Focus & Elevation */
+  /* Apple TV & Asian Streaming Luminous Focus & Elevation (Amethyst Neon Glow) */
   --focus-ring: #ffffff;
-  --focus-glow: 0 0 0 3px #ffffff, 0 20px 48px -10px rgba(0, 0, 0, 0.95);
-  --focus-card-glow: 0 0 0 3px #ffffff, 0 24px 50px -12px rgba(124, 58, 237, 0.35), 0 16px 36px -8px rgba(0, 0, 0, 0.8);
+  --focus-glow: 0 0 0 3px #ffffff, 0 0 28px rgba(168, 85, 247, 0.6), 0 20px 48px -10px rgba(0, 0, 0, 0.95);
+  --focus-card-glow: 0 0 0 3.5px #ffffff, 0 0 38px rgba(168, 85, 247, 0.65), 0 24px 50px -10px rgba(0, 0, 0, 0.95);
 
-  /* Geometry & Rhythm */
+  /* Geometry & Rhythm - WeTV / iQIYI Framed Control Box Standard */
   --radius-card: 14px;
   --radius-card-lg: 18px;
-  --radius-control: 12px;
+  --radius-control: 8px;
+  --radius-btn-sm: 6px;
+  --radius-btn: 8px;
+  --radius-btn-lg: 10px;
   --radius-pill: 9999px;
   --topbar-height: 80px;
   --page-gutter: clamp(48px, 4.5vw, 88px);

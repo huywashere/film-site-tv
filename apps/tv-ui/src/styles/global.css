@@ -56,7 +56,7 @@ button:focus {
   justify-content: space-between;
   height: var(--topbar-height);
   padding: 0 var(--page-gutter);
-  background: linear-gradient(180deg, rgba(7, 8, 11, 0.95) 0%, rgba(7, 8, 11, 0.6) 65%, transparent 100%);
+  background: linear-gradient(180deg, rgba(7, 5, 14, 0.96) 0%, rgba(7, 5, 14, 0.65) 65%, transparent 100%);
   pointer-events: none;
 }
 
@@ -84,18 +84,16 @@ button:focus {
   min-width: 220px;
 }
 
-/* Apple TV Floating Frosted Glass Capsule */
+/* WeTV & iQIYI TV Framed Navigation Bar */
 .topbar__capsule {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
-  background: var(--glass-surface);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--glass-highlight), 0 16px 36px -8px rgba(0, 0, 0, 0.65);
+  gap: 8px;
+  padding: 5px 8px;
+  background: #100b20;
+  border: 1.5px solid rgba(168, 85, 247, 0.28);
+  border-radius: var(--radius-btn-lg);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.75);
 }
 
 .brand {
@@ -149,9 +147,9 @@ button:focus {
   align-items: center;
   gap: 9px;
   min-height: 42px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  padding: 0 18px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-btn-sm);
   background: transparent;
   color: var(--color-text-muted);
   font-size: 14px;
@@ -165,35 +163,37 @@ button:focus {
 }
 
 .nav-button--active {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(168, 85, 247, 0.2);
+  border-color: rgba(168, 85, 247, 0.5);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 0 16px rgba(124, 58, 237, 0.35);
 }
 
 .nav-button:focus-visible {
   background: #ffffff;
   color: #07080b;
+  border-color: #ffffff;
+  border-radius: var(--radius-btn-sm);
   transform: scale(1.06);
-  box-shadow: 0 0 0 2.5px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 2.5px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(168, 85, 247, 0.5);
 }
 
 .nav-button:focus-visible .nav-button__icon {
   color: #07080b;
 }
 
+/* WeTV / iQIYI Box Framed Icon Button */
 .icon-button {
   display: grid;
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid var(--glass-border);
-  border-radius: 50%;
-  background: var(--glass-surface);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1.5px solid rgba(168, 85, 247, 0.35);
+  border-radius: var(--radius-btn);
+  background: #140d28;
   color: var(--color-text-secondary);
-  box-shadow: var(--glass-highlight), 0 8px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
   outline: none;
 }
 
@@ -205,9 +205,10 @@ button:focus {
 .icon-button:focus-visible {
   background: #ffffff;
   color: #07080b;
-  transform: scale(1.12);
+  transform: scale(1.1);
   border-color: #ffffff;
-  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.65);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 22px rgba(168, 85, 247, 0.6);
 }
 
 /* Netflix & Apple TV Spotlight Hero */
@@ -240,16 +241,16 @@ button:focus {
 
 .hero__ambient-glow {
   z-index: -2;
-  background: radial-gradient(circle at 20% 70%, rgba(124, 58, 237, 0.18) 0%, transparent 60%);
+  background: radial-gradient(circle at 20% 70%, rgba(168, 85, 247, 0.22) 0%, rgba(99, 102, 241, 0.1) 40%, transparent 60%);
   pointer-events: none;
 }
 
 .hero__veil {
   z-index: -1;
   background:
-    linear-gradient(90deg, #07080b 0%, rgba(7, 8, 11, 0.94) 28%, rgba(7, 8, 11, 0.55) 60%, rgba(7, 8, 11, 0.1) 85%),
-    linear-gradient(0deg, #07080b 0%, rgba(7, 8, 11, 0.85) 15%, transparent 55%),
-    linear-gradient(180deg, rgba(7, 8, 11, 0.8) 0%, transparent 22%);
+    linear-gradient(90deg, #07050e 0%, rgba(7, 5, 14, 0.95) 28%, rgba(7, 5, 14, 0.6) 60%, rgba(7, 5, 14, 0.15) 85%),
+    linear-gradient(0deg, #07050e 0%, rgba(7, 5, 14, 0.88) 18%, transparent 55%),
+    linear-gradient(180deg, rgba(7, 5, 14, 0.8) 0%, transparent 22%);
 }
 
 .hero__content {
@@ -395,8 +396,8 @@ button:focus {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-btn);
   font-size: 15px;
   font-weight: 800;
   white-space: nowrap;
@@ -407,6 +408,8 @@ button:focus {
   background: #ffffff;
   color: #07080b;
   padding: 0 32px;
+  border: 1.5px solid #ffffff;
+  border-radius: var(--radius-btn);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
@@ -419,15 +422,15 @@ button:focus {
   background: #ffffff;
   color: #07080b;
   transform: scale(1.08);
-  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.8);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 28px rgba(168, 85, 247, 0.6);
 }
 
 .hero__btn-detail {
-  background: var(--glass-surface-elevated);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight);
+  background: #181130;
+  border: 1.5px solid rgba(168, 85, 247, 0.45);
+  border-radius: var(--radius-btn);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   color: #ffffff;
   padding: 0 28px;
   font-weight: 700;
@@ -442,7 +445,9 @@ button:focus {
   background: #ffffff;
   color: #07080b;
   transform: scale(1.08);
-  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.8);
+  border-color: #ffffff;
+  border-radius: var(--radius-btn);
+  box-shadow: 0 0 0 3.5px #ffffff, 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(168, 85, 247, 0.5);
 }
 
 /* Rails & Sections */
@@ -651,9 +656,9 @@ button:focus {
   font-weight: 900;
   line-height: 0.76;
   letter-spacing: -0.08em;
-  color: #07080b;
-  -webkit-text-stroke: 4px #525666;
-  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.95);
+  color: #0c0817;
+  -webkit-text-stroke: 3.5px #7c3aed;
+  text-shadow: 0 0 20px rgba(124, 58, 237, 0.4), 0 6px 24px rgba(0, 0, 0, 0.95);
   transition: transform 200ms var(--ease-spring);
 }
 
@@ -666,9 +671,9 @@ button:focus {
 
 .movie-card--top10:focus-visible .movie-card__rank-number {
   -webkit-text-stroke: 4px #ffffff;
-  color: #1a1c27;
+  color: #2e1065;
   transform: scale(1.08) translateY(-4px);
-  text-shadow: 0 0 35px rgba(255, 255, 255, 0.45);
+  text-shadow: 0 0 35px rgba(168, 85, 247, 0.85);
 }
 
 /* Continue Watching Landscape 16:9 Cards */
