@@ -14,6 +14,116 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { tvStorage } from "../../data/tv-storage";
 import type { TvPlaybackItem } from "../../types/playback";
 
+export type TvAudioTrackInfo = {
+  id: number;
+  name: string;
+  language?: string;
+  channels?: string;
+  isDefault?: boolean;
+  badge?: string;
+};
+
+type ExtendedMediaPlaylist = {
+  id?: number;
+  name?: string;
+  lang?: string;
+  channels?: string | number;
+  default?: boolean;
+};
+
+type NativeAudioTrack = {
+  id?: string | number;
+  label?: string;
+  name?: string;
+  language?: string;
+  lang?: string;
+  enabled?: boolean;
+};
+
+type NativeAudioTrackList = {
+  length: number;
+  [index: number]: NativeAudioTrack;
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
+};
+
+type HTMLVideoElementWithAudio = HTMLVideoElement & {
+  audioTracks?: NativeAudioTrackList;
+};
+
+// Helper: Normalize audio track label for TV 10-foot UI
+export function normalizeAudioTrackLabel(track: {
+  id: number;
+  name?: string;
+  lang?: string;
+  language?: string;
+  channels?: number | string;
+  default?: boolean;
+  isDefault?: boolean;
+}): TvAudioTrackInfo {
+  const lang = (track.lang || track.language || '').toLowerCase();
+  const rawName = (track.name || '').trim();
+  const lower = rawName.toLowerCase();
+
+  let name = rawName || 'Âm thanh mặc định';
+  let badge: string | undefined;
+
+  const isViet = lang === 'vi' || lower.includes('viet') || lower.includes('thuyet') || lower.includes('thuyết');
+  const isEnglish = lang === 'en' || lower.includes('eng');
+  const isJapanese = lang === 'ja' || lower.includes('japan') || lower.includes('nhật') || /\bnhat\b/i.test(lower);
+  const isKorean = lang === 'ko' || lower.includes('korea') || lower.includes('hàn') || /\bhan\b/i.test(lower);
+  const isChinese = lang === 'zh' || lower.includes('china') || lower.includes('chinese') || lower.includes('trung');
+  const isOriginal = lower.includes('original') || lower.includes('gốc') || lower.includes('nguyên bản');
+
+  if (isViet) {
+    if (lower.includes('long tieng') || lower.includes('lồng tiếng')) {
+      name = 'Tiếng Việt (Lồng tiếng)';
+    } else if (lower.includes('thuyet minh') || lower.includes('thuyết minh')) {
+      name = 'Tiếng Việt (Thuyết minh)';
+    } else {
+      name = 'Tiếng Việt (Bản dịch)';
+    }
+    badge = 'VIET';
+  } else if (isEnglish) {
+    name = 'Tiếng Anh (Bản gốc)';
+    badge = 'ORIGINAL';
+  } else if (isJapanese) {
+    name = 'Tiếng Nhật (Bản gốc)';
+    badge = 'ORIGINAL';
+  } else if (isKorean) {
+    name = 'Tiếng Hàn (Bản gốc)';
+    badge = 'ORIGINAL';
+  } else if (isChinese) {
+    name = 'Tiếng Trung (Bản gốc)';
+    badge = 'ORIGINAL';
+  } else if (isOriginal) {
+    name = 'Âm thanh gốc (Nguyên bản)';
+    badge = 'ORIGINAL';
+  }
+
+  const rawChannels = track.channels ? String(track.channels) : undefined;
+  const channelsStr = rawChannels
+    ? rawChannels === '6'
+      ? '5.1 Vòm'
+      : rawChannels === '2'
+      ? 'Stereo 2.0'
+      : `${rawChannels} Kênh`
+    : lower.includes('5.1') || lower.includes('dolby') || lower.includes('vòm')
+    ? '5.1 Vòm'
+    : lower.includes('stereo')
+    ? 'Stereo 2.0'
+    : undefined;
+
+  return {
+    id: track.id,
+    name,
+    language: track.lang || track.language,
+    channels: channelsStr,
+    isDefault: Boolean(track.default ?? track.isDefault),
+    badge,
+  };
+}
+
 type TvPlayerProps = {
   item: TvPlaybackItem;
   initialEpisodeIndex?: number;
@@ -46,6 +156,17 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
   const [retry, setRetry] = useState(0);
   const [showTracks, setShowTracks] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [availableAudioTracks, setAvailableAudioTracks] = useState<TvAudioTrackInfo[]>([
+    {
+      id: 0,
+      name: 'Âm thanh gốc (Mặc định)',
+      channels: 'Stereo',
+      isDefault: true,
+      badge: 'Không có audio phụ',
+    },
+  ]);
+  const [currentAudioTrackId, setCurrentAudioTrackId] = useState<number>(0);
+  const [selectedSubtitleIndex, setSelectedSubtitleIndex] = useState<number>(0);
 
   // Cài đặt nâng cao theo tiêu chuẩn Netflix & Apple TV
   const [aspectRatio, setAspectRatio] = useState<'contain' | 'cover' | 'fill'>(
@@ -94,7 +215,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
     }, OSD_TIMEOUT_MS);
   }, []);
 
-  // Initialize HLS Stream
+  // Initialize HLS & Video Stream
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !currentEpisode?.sourceUrl || currentEpisode.sourceKind === 'embed') return;
@@ -111,6 +232,66 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
       hlsRef.current.destroy();
       hlsRef.current = null;
     }
+
+    // Reset audio tracks & subtitles for current episode
+    setSelectedSubtitleIndex((currentEpisode.subtitles && currentEpisode.subtitles.length > 0) ? 0 : -1);
+
+    const updateTracksFromHls = (hlsInstance: Hls) => {
+      const tracks = hlsInstance.audioTracks;
+      if (tracks && tracks.length > 1) {
+        const mapped = tracks.map((t, idx) => {
+          const extTrack = t as unknown as ExtendedMediaPlaylist;
+          const trackId = typeof extTrack.id === 'number' ? extTrack.id : idx;
+          return normalizeAudioTrackLabel({
+            id: trackId,
+            name: extTrack.name,
+            lang: extTrack.lang,
+            channels: extTrack.channels,
+            default: extTrack.default,
+          });
+        });
+        setAvailableAudioTracks(mapped);
+        if (typeof hlsInstance.audioTrack === 'number' && hlsInstance.audioTrack >= 0) {
+          setCurrentAudioTrackId(hlsInstance.audioTrack);
+        } else {
+          const defIdx = tracks.findIndex((t) => t.default);
+          const defaultTrack = defIdx >= 0 ? tracks[defIdx] : undefined;
+          const firstTrack = tracks[0];
+          const activeTrackId = defaultTrack
+            ? (typeof defaultTrack.id === 'number' ? defaultTrack.id : defIdx)
+            : (firstTrack && typeof firstTrack.id === 'number' ? firstTrack.id : 0);
+          setCurrentAudioTrackId(activeTrackId);
+        }
+      } else if (tracks && tracks.length === 1 && tracks[0]) {
+        const extTrack = tracks[0] as unknown as ExtendedMediaPlaylist;
+        const trackId = typeof extTrack.id === 'number' ? extTrack.id : 0;
+        const single = normalizeAudioTrackLabel({
+          id: trackId,
+          name: extTrack.name,
+          lang: extTrack.lang,
+          channels: extTrack.channels,
+          default: extTrack.default,
+        });
+        single.badge = 'Không có audio phụ';
+        setAvailableAudioTracks([single]);
+        setCurrentAudioTrackId(single.id);
+      } else {
+        // 0 tracks: muxed single stream fallback
+        setAvailableAudioTracks([
+          {
+            id: 0,
+            name: 'Âm thanh gốc (Mặc định)',
+            channels: 'Stereo',
+            isDefault: true,
+            badge: 'Không có audio phụ',
+          },
+        ]);
+        setCurrentAudioTrackId(0);
+      }
+    };
+
+    let nativeChangeHandler: (() => void) | null = null;
+    let nativeLoadedHandler: (() => void) | null = null;
 
     if (currentEpisode.sourceKind !== 'file' && Hls.isSupported()) {
       const hls = new Hls({
@@ -136,7 +317,18 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
             data.levels.map((lvl, idx) => ({ id: idx, height: lvl.height, bitrate: lvl.bitrate })),
           );
         }
+        updateTracksFromHls(hls);
         video.play().catch(() => setIsPlaying(false));
+      });
+
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+        updateTracksFromHls(hls);
+      });
+
+      hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_event, data) => {
+        if (data && typeof data.id === 'number') {
+          setCurrentAudioTrackId(data.id);
+        }
       });
 
       hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -168,9 +360,66 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
       });
     } else if (currentEpisode.sourceKind === 'file' || video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = currentEpisode.sourceUrl;
+      const videoWithAudio = video as HTMLVideoElementWithAudio;
+
+      const updateTracksFromNativeVideo = () => {
+        const nativeTracks = videoWithAudio.audioTracks;
+        if (nativeTracks && nativeTracks.length > 1) {
+          const mapped: TvAudioTrackInfo[] = [];
+          let activeId = 0;
+          for (let i = 0; i < nativeTracks.length; i++) {
+            const t = nativeTracks[i];
+            if (!t) continue;
+            const normalized = normalizeAudioTrackLabel({
+              id: i,
+              name: t.label || t.name,
+              lang: t.language || t.lang,
+              default: Boolean(t.enabled),
+            });
+            if (t.enabled) activeId = i;
+            mapped.push(normalized);
+          }
+          setAvailableAudioTracks(mapped);
+          setCurrentAudioTrackId(activeId);
+        } else if (nativeTracks && nativeTracks.length === 1 && nativeTracks[0]) {
+          const t = nativeTracks[0];
+          const single = normalizeAudioTrackLabel({
+            id: 0,
+            name: t.label || t.name,
+            lang: t.language || t.lang,
+            default: true,
+          });
+          single.badge = 'Không có audio phụ';
+          setAvailableAudioTracks([single]);
+          setCurrentAudioTrackId(0);
+        } else {
+          setAvailableAudioTracks([
+            {
+              id: 0,
+              name: 'Âm thanh gốc (Mặc định)',
+              channels: 'Stereo',
+              isDefault: true,
+              badge: 'Không có audio phụ',
+            },
+          ]);
+          setCurrentAudioTrackId(0);
+        }
+      };
+
+      nativeLoadedHandler = updateTracksFromNativeVideo;
+      video.addEventListener('loadedmetadata', nativeLoadedHandler);
+
+      const nativeAudioTracks = videoWithAudio.audioTracks;
+      if (nativeAudioTracks) {
+        nativeChangeHandler = updateTracksFromNativeVideo;
+        nativeAudioTracks.addEventListener?.('change', nativeChangeHandler);
+        nativeAudioTracks.addEventListener?.('addtrack', nativeChangeHandler);
+      }
+      updateTracksFromNativeVideo();
       video.play().catch(() => setIsPlaying(false));
     } else {
-      setPlaybackError('Thiết bị chưa hỗ trợ định dạng này. Hãy chọn nguồn khác.'); setIsBuffering(false);
+      setPlaybackError('Thiết bị chưa hỗ trợ định dạng này. Hãy chọn nguồn khác.');
+      setIsBuffering(false);
     }
 
     triggerOsd();
@@ -179,6 +428,14 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
+      }
+      if (nativeLoadedHandler) {
+        video.removeEventListener('loadedmetadata', nativeLoadedHandler);
+      }
+      const nativeAudioTracks = (video as HTMLVideoElementWithAudio).audioTracks;
+      if (nativeAudioTracks && nativeChangeHandler) {
+        nativeAudioTracks.removeEventListener?.('change', nativeChangeHandler);
+        nativeAudioTracks.removeEventListener?.('addtrack', nativeChangeHandler);
       }
     };
   }, [currentEpisode, triggerOsd, retry, onSources]);
@@ -523,6 +780,33 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const canSkipIntro = currentTime >= 5 && currentTime < SKIP_INTRO_TARGET_SEC;
 
+  const selectAudioTrack = (trackId: number) => {
+    setCurrentAudioTrackId(trackId);
+    if (hlsRef.current) {
+      hlsRef.current.audioTrack = trackId;
+    } else if (videoRef.current) {
+      const videoWithAudio = videoRef.current as HTMLVideoElementWithAudio;
+      const nativeTracks = videoWithAudio.audioTracks;
+      if (nativeTracks) {
+        for (let i = 0; i < nativeTracks.length; i++) {
+          const track = nativeTracks[i];
+          if (track) track.enabled = (i === trackId);
+        }
+      }
+    }
+  };
+
+  const selectSubtitleTrack = (index: number) => {
+    setSelectedSubtitleIndex(index);
+    const video = videoRef.current;
+    if (video?.textTracks) {
+      for (let i = 0; i < video.textTracks.length; i++) {
+        const textTrack = video.textTracks[i];
+        if (textTrack) textTrack.mode = (i === index ? 'showing' : 'disabled');
+      }
+    }
+  };
+
   const changeAspectRatio = (ratio: 'contain' | 'cover' | 'fill') => {
     setAspectRatio(ratio);
     tvStorage.saveSettings({ aspectRatio: ratio });
@@ -727,7 +1011,26 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
                 data-tv-focusable="true"
                 data-focus-id="player-audio"
                 data-focus-row="2"
-                onClick={() => { setShowTracks(true); window.setTimeout(() => document.querySelector<HTMLElement>('[data-focus-id="track-off"]')?.focus(), 0); }}
+                onClick={() => {
+                  setShowTracks(true);
+                  window.setTimeout(() => {
+                    const activeBtn = document.querySelector<HTMLElement>(
+                      `[data-focus-id="audio-track-${currentAudioTrackId}"]`,
+                    );
+                    if (activeBtn) {
+                      activeBtn.focus();
+                    } else {
+                      const firstAudio = document.querySelector<HTMLElement>(
+                        '[data-focus-id^="audio-track-"]',
+                      );
+                      if (firstAudio) {
+                        firstAudio.focus();
+                      } else {
+                        document.querySelector<HTMLElement>('[data-focus-id="track-off"]')?.focus();
+                      }
+                    }
+                  }, 0);
+                }}
               >
                 <Subtitles weight="bold" />
                 <span>Âm thanh & Phụ đề</span>
@@ -860,7 +1163,105 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
           </div>
         </>
       )}
-      {showTracks && <div className="tv-track-dialog" role="dialog" aria-label="Âm thanh và phụ đề" data-tv-focus-scope><h2>Âm thanh và phụ đề</h2><p>Âm thanh sử dụng các bản có trong nguồn phát.</p><button className="secondary-button" data-tv-focusable="true" data-focus-id="track-off" data-focus-row="0" onClick={() => { const tracks = document.querySelector<HTMLVideoElement>('.tv-player__video')?.textTracks; if (tracks) for (let i = 0; i < tracks.length; i++) tracks[i]!.mode = 'disabled'; setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); }}>Tắt phụ đề</button>{currentEpisode?.subtitles?.map((track, index) => <button key={track.url} className="secondary-button" data-tv-focusable="true" data-focus-id={`track-${index}`} data-focus-row="0" onClick={() => { const tracks = document.querySelector<HTMLVideoElement>('.tv-player__video')?.textTracks; if (tracks) for (let i = 0; i < tracks.length; i++) tracks[i]!.mode = i === index ? 'showing' : 'disabled'; setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); }}>{track.label}</button>)}<button className="secondary-button" data-tv-focusable="true" data-focus-id="track-close" data-focus-row="0" onClick={() => { setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); }}>Đóng</button></div>}
+      {/* Audio & Subtitles Dialog (Apple TV+ Frosted Glass Standard) */}
+      {showTracks && (
+        <div
+          className="tv-track-dialog"
+          role="dialog"
+          aria-label="Âm thanh và phụ đề"
+          data-tv-focus-scope="true"
+        >
+          <div className="tv-track-header">
+            <h2>Âm thanh & Phụ đề</h2>
+            <span className="tv-track-hint">Dùng phím điều hướng để chọn • Back để thoát</span>
+          </div>
+
+          <div className="tv-track-content">
+            {/* Section 1: Luồng âm thanh */}
+            <div className="tv-track-section">
+              <span className="tv-track-section-title">Luồng âm thanh</span>
+              <div className="tv-track-options">
+                {availableAudioTracks.map((track) => {
+                  const isSelected = track.id === currentAudioTrackId;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      className={`secondary-button tv-track-btn ${isSelected ? 'is-selected' : ''}`}
+                      data-tv-focusable="true"
+                      data-tv-focus-default={isSelected ? 'true' : undefined}
+                      data-focus-id={`audio-track-${track.id}`}
+                      data-focus-row="1"
+                      onClick={() => selectAudioTrack(track.id)}
+                    >
+                      <span className="tv-track-name">{track.name}</span>
+                      {track.channels && (
+                        <span className="tv-track-channels-badge">{track.channels}</span>
+                      )}
+                      {track.badge && (
+                        <span className="tv-track-badge">{track.badge}</span>
+                      )}
+                      {isSelected && <span className="tv-track-check">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Section 2: Phụ đề */}
+            <div className="tv-track-section">
+              <span className="tv-track-section-title">Phụ đề</span>
+              <div className="tv-track-options">
+                <button
+                  type="button"
+                  className={`secondary-button tv-track-btn ${selectedSubtitleIndex === -1 ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="track-off"
+                  data-focus-row="2"
+                  onClick={() => selectSubtitleTrack(-1)}
+                >
+                  <span className="tv-track-name">Tắt phụ đề</span>
+                  {selectedSubtitleIndex === -1 && <span className="tv-track-check">✓</span>}
+                </button>
+                {currentEpisode?.subtitles?.map((track, index) => {
+                  const isSelected = selectedSubtitleIndex === index;
+                  return (
+                    <button
+                      key={track.url}
+                      type="button"
+                      className={`secondary-button tv-track-btn ${isSelected ? 'is-selected' : ''}`}
+                      data-tv-focusable="true"
+                      data-focus-id={`track-${index}`}
+                      data-focus-row="2"
+                      onClick={() => selectSubtitleTrack(index)}
+                    >
+                      <span className="tv-track-name">{track.label}</span>
+                      {isSelected && <span className="tv-track-check">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Đóng button */}
+          <div className="tv-track-footer">
+            <button
+              type="button"
+              className="primary-button tv-track-close-btn"
+              data-tv-focusable="true"
+              data-focus-id="track-close"
+              data-focus-row="3"
+              onClick={() => {
+                setShowTracks(false);
+                document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus();
+              }}
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Advanced Player Settings Modal (Apple TV & Netflix standard) */}
       {showSettings && (

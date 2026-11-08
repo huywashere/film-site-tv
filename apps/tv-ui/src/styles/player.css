@@ -704,3 +704,185 @@
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
+
+/* TV Audio & Subtitle Dialog (Apple TV+ Frosted Glass Standard) */
+.tv-track-dialog {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1040;
+  width: min(780px, 88vw);
+  max-height: 82vh;
+  overflow-y: auto;
+  background: rgba(14, 17, 24, 0.94);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  padding: 32px 36px;
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: fade-in 200ms var(--ease-tv);
+  box-sizing: border-box;
+}
+
+.tv-track-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 16px;
+}
+
+.tv-track-header h2 {
+  font-size: 26px;
+  margin: 0;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tv-track-hint {
+  font-size: 13px;
+  color: #8b8e99;
+}
+
+.tv-track-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.tv-track-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tv-track-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #a4a2b3;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tv-track-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tv-track-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  color: #e5e5ea;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.19, 1, 0.22, 1),
+              background 0.2s,
+              box-shadow 0.2s,
+              border-color 0.2s;
+}
+
+.tv-track-btn.is-selected {
+  background: rgba(124, 58, 237, 0.28) !important;
+  border-color: #b797ff !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.35);
+}
+
+.tv-track-btn:focus {
+  background: #ffffff !important;
+  color: #0c0d12 !important;
+  border-color: #ffffff !important;
+  outline: 3px solid #ffffff !important;
+  outline-offset: 3px;
+  transform: scale(1.06);
+  box-shadow: 0 0 28px rgba(255, 255, 255, 0.85),
+              0 8px 24px rgba(0, 0, 0, 0.5) !important;
+  z-index: 2;
+}
+
+.tv-track-btn:focus .tv-track-name {
+  color: #0c0d12 !important;
+}
+
+.tv-track-btn:focus .tv-track-badge,
+.tv-track-btn:focus .tv-track-channels-badge {
+  background: rgba(0, 0, 0, 0.12);
+  color: #1a1a24;
+  border-color: rgba(0, 0, 0, 0.25);
+}
+
+.tv-track-btn:focus .tv-track-check {
+  color: #7c3aed;
+}
+
+.tv-track-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.2);
+  color: #c4b5fd;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  letter-spacing: 0.04em;
+}
+
+.tv-track-channels-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #93c5fd;
+  border: 1px solid rgba(147, 197, 253, 0.25);
+  letter-spacing: 0.04em;
+}
+
+.tv-track-check {
+  font-size: 14px;
+  font-weight: 800;
+  color: #a78bfa;
+}
+
+.tv-track-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tv-track-close-btn {
+  padding: 12px 28px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0c0d12;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.19, 1, 0.22, 1), box-shadow 0.2s;
+}
+
+.tv-track-close-btn:focus {
+  background: #ffffff !important;
+  color: #000000 !important;
+  outline: 3px solid #7c3aed !important;
+  outline-offset: 3px;
+  transform: scale(1.08);
+  box-shadow: 0 0 32px rgba(255, 255, 255, 0.95), 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+

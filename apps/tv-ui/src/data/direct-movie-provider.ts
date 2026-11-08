@@ -1,6 +1,6 @@
-import type { HeroFeature, HomeSection, MovieSummary, TvDetail, TvHomePayload, TvServer, TvServerEpisode, TvSource } from '@netphim/tv-contracts';
+import type { HeroFeature, HomeSection, MovieSummary, PersonCredit, TvDetail, TvHomePayload, TvServer, TvServerEpisode, TvSource } from '@netphim/tv-contracts';
 import { tvClient } from './tv-client';
-import { fetchTmdbArtwork } from './tmdb-service';
+import { fetchTmdbArtwork, fetchTmdbCredits, type TmdbPersonCredit } from './tmdb-service';
 
 let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL;
 let lastProbeTime = 0;
@@ -91,6 +91,131 @@ export function normalizeNguonCMovie(item: any): MovieSummary {
   } as MovieSummary;
 }
 
+export function toGenreSlug(genre: string): string {
+  if (!genre) return 'hanh-dong';
+  const normalized = genre.toLowerCase().trim();
+  const map: Record<string, string> = {
+    'hành động': 'hanh-dong',
+    'hanh dong': 'hanh-dong',
+    'viễn tưởng': 'vien-tuong',
+    'khoa học viễn tưởng': 'vien-tuong',
+    'chiến tranh': 'chien-tranh',
+    'hình sự': 'hinh-su',
+    'phiêu lưu': 'phieu-luu',
+    'hài hước': 'hai-huoc',
+    'võ thuật': 'vo-thuat',
+    'kinh dị': 'kinh-di',
+    'tình cảm': 'tinh-cam',
+    'tâm lý': 'tam-ly',
+    'tài liệu': 'tai-lieu',
+    'thần thoại': 'than-thoai',
+    'gia đình': 'gia-dinh',
+    'hoạt hình': 'hoat-hinh',
+    'cổ trang': 'co-trang',
+    'âm nhạc': 'am-nhac',
+    'thể thao': 'the-thao',
+    'học đường': 'hoc-duong',
+    'bí ẩn': 'bi-an',
+    'chính kịch': 'chinh-kich',
+    'khoa học': 'khoa-hoc',
+    'kinh điển': 'kinh-dien',
+  };
+  if (map[normalized]) return map[normalized];
+  return (
+    normalized
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'hanh-dong'
+  );
+}
+
+export function sanitizePersonList(raw: unknown): string[] {
+  if (!raw) return [];
+  let list: string[] = [];
+  if (Array.isArray(raw)) {
+    list = raw
+      .map((item) => (typeof item === 'string' ? item : (item as { name?: string })?.name || ''))
+      .filter(Boolean);
+  } else if (typeof raw === 'string') {
+    list = raw.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+  }
+  const invalidValues = new Set([
+    'đang cập nhật',
+    'dang cap nhat',
+    'n/a',
+    'updating',
+    'none',
+    'chưa rõ',
+    'không rõ',
+    'updating...',
+  ]);
+  return list
+    .map((s) => s.trim())
+    .filter((s) => s.length > 1 && !invalidValues.has(s.toLowerCase()));
+}
+
+export function buildPersonCredits(
+  directors: string[],
+  actors: string[],
+  tmdbCredits?: TmdbPersonCredit[],
+): PersonCredit[] {
+  const credits: PersonCredit[] = [];
+  const seen = new Set<string>();
+
+  // 1. Thêm Đạo diễn
+  for (const d of directors) {
+    const key = d.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      const tmdbMatch = tmdbCredits?.find((t) => t.role === 'director' && t.name.toLowerCase() === key);
+      credits.push({
+        id: tmdbMatch?.id,
+        name: d,
+        role: 'director',
+        character: 'Đạo diễn',
+        avatarUrl: tmdbMatch?.avatarUrl,
+      });
+    }
+  }
+
+  // 2. Thêm Diễn viên
+  for (const a of actors) {
+    const key = a.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      const tmdbMatch = tmdbCredits?.find((t) => t.role === 'actor' && t.name.toLowerCase() === key);
+      credits.push({
+        id: tmdbMatch?.id,
+        name: a,
+        role: 'actor',
+        character: tmdbMatch?.character,
+        avatarUrl: tmdbMatch?.avatarUrl,
+      });
+    }
+  }
+
+  // 3. Bổ sung từ TMDB nếu danh sách nguồn thiếu diễn viên/đạo diễn
+  if (tmdbCredits && tmdbCredits.length > 0) {
+    for (const t of tmdbCredits) {
+      const key = t.name.toLowerCase();
+      if (!seen.has(key) && credits.length < 16) {
+        seen.add(key);
+        credits.push({
+          id: t.id,
+          name: t.name,
+          role: t.role,
+          character: t.character,
+          avatarUrl: t.avatarUrl,
+        });
+      }
+    }
+  }
+
+  return credits;
+}
+
 class DirectMovieProvider {
   async getCatalog(
     kind = 'latest',
@@ -143,8 +268,8 @@ class DirectMovieProvider {
     }
 
     // 2. Trường hợp duyệt theo Tab / Thể loại
-    let kkPath = '';
-    let nguoncCategory = '';
+    let kkPath: string;
+    let nguoncCategory: string;
 
     switch (kind) {
       case 'anime':
@@ -223,6 +348,8 @@ class DirectMovieProvider {
   async getDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
     const cleanSlug = encodeURIComponent(slug.trim());
     let detail: TvDetail | null = null;
+    let rawActors: string[] = [];
+    let rawDirectors: string[] = [];
 
     // 1. Thử KKPhim Detail
     try {
@@ -234,6 +361,8 @@ class DirectMovieProvider {
         const json = await res.json();
         if (json.status && json.movie) {
           const m = json.movie;
+          rawActors = sanitizePersonList(m.actor);
+          rawDirectors = sanitizePersonList(m.director);
           const cdn = 'https://phimimg.com';
           const title = m.name || 'Phim';
           const posterSrc = normalizeCdnUrl(m.poster_url || m.thumb_url, cdn);
@@ -317,6 +446,11 @@ class DirectMovieProvider {
         const nJson = await nRes.json();
         if (nJson.status === 'success' && nJson.movie) {
           const m = nJson.movie;
+          const ncActors = sanitizePersonList(m.casts || m.actor);
+          const ncDirectors = sanitizePersonList(m.director);
+          if (rawActors.length === 0) rawActors = ncActors;
+          if (rawDirectors.length === 0) rawDirectors = ncDirectors;
+
           const title = m.name || 'Phim';
           const posterSrc = m.poster_url_webp || m.poster_url || m.thumb_url || '';
           const backdropSrc = m.thumb_url_webp || m.thumb_url || m.poster_url || '';
@@ -387,34 +521,100 @@ class DirectMovieProvider {
     }
 
     if (detail && detail.servers.length > 0) {
+      let tmdbCredits: TmdbPersonCredit[] = [];
       try {
         const anyM = detail as any;
-        const tmdbData = await fetchTmdbArtwork({
-          title: detail.title,
-          originalTitle: detail.originalTitle,
-          year: detail.year,
-          tmdbId: anyM.tmdb?.id,
-          tmdbType: anyM.tmdb?.type,
-        });
-        if (tmdbData?.backdropUrl) {
-          detail.backdrop = { src: tmdbData.backdropUrl, alt: detail.title };
+        const [tmdbData, credits] = await Promise.allSettled([
+          fetchTmdbArtwork({
+            title: detail.title,
+            originalTitle: detail.originalTitle,
+            year: detail.year,
+            tmdbId: anyM.tmdb?.id,
+            tmdbType: anyM.tmdb?.type,
+          }),
+          fetchTmdbCredits({
+            title: detail.title,
+            originalTitle: detail.originalTitle,
+            year: detail.year,
+            tmdbId: anyM.tmdb?.id,
+            tmdbType: anyM.tmdb?.type,
+          }),
+        ]);
+
+        if (tmdbData.status === 'fulfilled' && tmdbData.value) {
+          const val = tmdbData.value;
+          if (val.backdropUrl) {
+            detail.backdrop = { src: val.backdropUrl, alt: detail.title };
+          }
+          if (val.posterUrl) {
+            detail.poster = { src: val.posterUrl, alt: detail.title };
+          }
+          if (val.voteAverage) {
+            detail.matchScore = val.voteAverage;
+          }
+          if (val.overview && (!detail.description || detail.description.length < 50)) {
+            detail.description = val.overview;
+          }
         }
-        if (tmdbData?.posterUrl) {
-          detail.poster = { src: tmdbData.posterUrl, alt: detail.title };
-        }
-        if (tmdbData?.voteAverage) {
-          detail.matchScore = tmdbData.voteAverage;
-        }
-        if (tmdbData?.overview && (!detail.description || detail.description.length < 50)) {
-          detail.description = tmdbData.overview;
+
+        if (credits.status === 'fulfilled' && Array.isArray(credits.value)) {
+          tmdbCredits = credits.value;
         }
       } catch {
         // Giữ artwork mặc định nếu TMDB timeout
       }
+
+      detail.actors = rawActors;
+      detail.directors = rawDirectors;
+      detail.castMembers = buildPersonCredits(rawDirectors, rawActors, tmdbCredits);
+
+      try {
+        const primaryGenre = detail.genres?.[0] || 'hanh-dong';
+        detail.relatedMovies = await this.getRelatedMovies(primaryGenre, detail.slug, signal);
+      } catch {
+        detail.relatedMovies = [];
+      }
+
       return detail;
     }
 
     throw new Error('Không tìm thấy nguồn phát trực tiếp cho bộ phim này.');
+  }
+
+  async getRelatedMovies(
+    primaryGenre: string,
+    excludeSlug?: string,
+    signal?: AbortSignal,
+  ): Promise<MovieSummary[]> {
+    const genreSlug = toGenreSlug(primaryGenre);
+    try {
+      const res = await fetch(`https://phimapi.com/v1/api/the-loai/${genreSlug}?page=1&limit=16`, {
+        signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const cdn = json.data?.APP_DOMAIN_CDN_IMAGE || 'https://phimimg.com';
+        const rawItems = (json.data?.items || []) as Array<Record<string, unknown>>;
+        if (Array.isArray(rawItems) && rawItems.length > 0) {
+          return rawItems
+            .filter((item) => !excludeSlug || (item.slug !== excludeSlug && item._id !== excludeSlug))
+            .slice(0, 14)
+            .map((item) => normalizeKkMovie(item, cdn));
+        }
+      }
+    } catch {
+      // Fallback nếu kết nối chuyên mục gặp lỗi
+    }
+
+    try {
+      const fallback = await this.getCatalog('latest', '', 1, signal);
+      return fallback.items
+        .filter((item) => !excludeSlug || item.slug !== excludeSlug)
+        .slice(0, 14);
+    } catch {
+      return [];
+    }
   }
 
   async getDirectHome(signal?: AbortSignal): Promise<TvHomePayload> {
@@ -602,4 +802,13 @@ export async function getSmartDetail(slug: string, signal?: AbortSignal): Promis
 
   return directMovieProvider.getDetail(slug, signal);
 }
+
+export async function getRelatedMovies(
+  primaryGenre: string,
+  excludeSlug?: string,
+  signal?: AbortSignal,
+): Promise<MovieSummary[]> {
+  return directMovieProvider.getRelatedMovies(primaryGenre, excludeSlug, signal);
+}
+
 

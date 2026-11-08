@@ -584,7 +584,12 @@
   align-items: center;
   gap: 8px;
   color: #a4a2b3;
-  min-width: 100px;
+  min-width: 110px;
+  flex-shrink: 0;
+}
+
+.tv-filter-label-wrap .tv-filter-label {
+  min-width: unset;
 }
 
 .tv-catalog-more-wrap {
@@ -1010,6 +1015,150 @@
 .tv-ep-item:focus-visible {
   box-shadow: 0 0 0 3px #ffffff, 0 16px 36px rgba(0, 0, 0, 0.9) !important;
 }
+
+/* ==========================================================================
+   CAST & CREW AND MORE LIKE THIS RAILS (APPLE TV+ FROSTED GLASS 10-FOOT UI)
+   ========================================================================== */
+
+/* Cast & Crew Section */
+.tv-cast-section {
+  margin-top: 48px;
+}
+
+.tv-cast-rail {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 16px 8px 24px;
+  margin: 0 -8px;
+}
+
+.tv-cast-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.tv-cast-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 140px;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: 18px 12px 14px;
+  cursor: pointer;
+  outline: none;
+  text-align: center;
+  transition: transform 220ms cubic-bezier(0.19, 1, 0.22, 1), box-shadow 220ms ease, border-color 220ms ease, background 220ms ease;
+}
+
+.tv-cast-card:focus-visible {
+  transform: scale(1.08);
+  background: rgba(255, 255, 255, 0.12);
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 16px 36px rgba(0, 0, 0, 0.8), 0 0 30px rgba(168, 85, 247, 0.35);
+  z-index: 10;
+}
+
+.tv-cast-avatar {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.tv-cast-card:focus-visible .tv-cast-avatar {
+  border-color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+}
+
+.tv-cast-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: relative;
+  z-index: 1;
+}
+
+.tv-cast-avatar-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 32px;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.35) 0%, rgba(168, 85, 247, 0.35) 100%);
+}
+
+.tv-cast-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.tv-cast-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-cast-role {
+  font-size: 11px;
+  font-weight: 500;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* More Like This (Phim Liên Quan) Section */
+.tv-related-section {
+  margin-top: 48px;
+}
+
+.tv-related-rail {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 16px 8px 32px;
+  margin: 0 -8px;
+}
+
+.tv-related-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.tv-related-rail .movie-card {
+  flex-shrink: 0;
+  width: 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-cast-card,
+  .tv-related-rail .movie-card {
+    transition: none !important;
+  }
+}
+
 
 
 

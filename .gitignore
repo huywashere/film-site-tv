@@ -23,3 +23,4 @@ blob-report/
 **/build/
 local.properties
 platforms/android-tv/app/src/main/assets/dist/
+.agents/

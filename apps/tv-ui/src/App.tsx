@@ -17,7 +17,7 @@ import { useHomeFeed } from './hooks/use-home-feed';
 import { useRemoteNavigation } from './hooks/use-remote-navigation';
 import type { TvPlaybackItem } from './types/playback';
 
-type Panel = {title: string; kind: string; search?: boolean; items?: MovieSummary[]};
+type Panel = {title: string; kind: string; search?: boolean; initialQuery?: string; items?: MovieSummary[]};
 export function App() {
   const feed = useHomeFeed();
   const [detail, setDetail] = useState<TvDetail | null>(null);
@@ -178,14 +178,31 @@ export function App() {
     </div>
     {playbackItem && <div inert={overlay}><TvPlayer key={`${playbackItem.id}:${playbackItem.serverId}:${episodeIndex}`} item={playbackItem} initialEpisodeIndex={episodeIndex} onClose={closePlayback} onSources={() => { if (activeDetail.current) setDetail(activeDetail.current); }} onProgress={saveProgress} /></div>}
     {panel && !loading && <CatalogPanel key={panel.title} {...panel} initialItems={panel.items} onClose={() => { setPanel(null); restoreFocus(); }} onSelect={movie => void openMovie(movie)} />}
-    {detail && !loading && <MovieDetail movie={detail} onClose={closeDetail} onPlay={(server, index) => play(detail, server, index)} onSave={() => {
-      tvStorage.addLocalWatchlist({ movieId: detail.id, movie: { id: detail.id, title: detail.title, posterUrl: detail.poster.src } });
-      if (user) {
-        void tvClient.addWatchlist(detail).then(() => setMessage('Đã thêm vào xem sau')).catch(() => setMessage('Đã lưu xem sau vào TV'));
-      } else {
-        setMessage('Đã lưu vào danh sách xem sau của TV');
-      }
-    }} />}
+    {detail && !loading && (
+      <MovieDetail
+        movie={detail}
+        onClose={closeDetail}
+        onPlay={(server, index) => play(detail, server, index)}
+        onSave={() => {
+          tvStorage.addLocalWatchlist({ movieId: detail.id, movie: { id: detail.id, title: detail.title, posterUrl: detail.poster.src } });
+          if (user) {
+            void tvClient.addWatchlist(detail).then(() => setMessage('Đã thêm vào xem sau')).catch(() => setMessage('Đã lưu xem sau vào TV'));
+          } else {
+            setMessage('Đã lưu vào danh sách xem sau của TV');
+          }
+        }}
+        onSelectMovie={(movie) => void openMovie(movie)}
+        onSelectPerson={(name, role) => {
+          setDetail(null);
+          setPanel({
+            title: role === 'director' ? `Đạo diễn: ${name}` : `Diễn viên: ${name}`,
+            kind: 'latest',
+            search: true,
+            initialQuery: name,
+          });
+        }}
+      />
+    )}
     {account && <AccountPanel user={user} onAuthenticated={authenticated} onClose={() => { setAccount(false); restoreFocus(); }} onLogout={() => {
       tvStorage.clearTokens();
       void tvClient.logout().then(() => { setTvAccessToken(); refreshToken.current = undefined; setUser(null); setHistory(tvStorage.getLocalHistory()); setAccount(false); setMessage('Đã đăng xuất TV'); }).catch(() => setMessage('Chưa đăng xuất được. Hãy thử lại.'));

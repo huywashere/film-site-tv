@@ -1,28 +1,66 @@
-import { useState } from 'react';
-import type { TvDetail, TvServer } from '@netphim/tv-contracts';
-import { ArrowLeft, BookmarkSimple, Check, Play, Sparkle } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
+import type { MovieSummary, PersonCredit, TvDetail, TvServer } from '@netphim/tv-contracts';
+import { ArrowLeft, BookmarkSimple, Check, Play, Sparkle, User } from '@phosphor-icons/react';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { optimizeImageUrl } from '../data/image-optimizer';
+import { getRelatedMovies } from '../data/direct-movie-provider';
+import { MovieCard } from './movie-card';
 
 export function MovieDetail({
   movie,
   onClose,
   onPlay,
   onSave,
+  onSelectMovie,
+  onSelectPerson,
 }: {
   movie: TvDetail;
   onClose: () => void;
   onPlay: (server: TvServer, episode?: number) => void;
   onSave: () => void;
+  onSelectMovie?: (movie: MovieSummary) => void;
+  onSelectPerson?: (name: string, role: 'actor' | 'director') => void;
 }) {
   useTvOverlayTrap(onClose);
   const [serverId, setServerId] = useState(movie.servers[0]?.id);
   const [saved, setSaved] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
+  const [fetchedRelated, setFetchedRelated] = useState<MovieSummary[]>([]);
   const server = movie.servers.find((item) => item.id === serverId) ?? movie.servers[0];
   const rawBackdrop = movie.backdrop?.src ?? movie.poster.src;
   const optimizedBackdrop = optimizeImageUrl(rawBackdrop, { width: 1280, quality: 85, format: 'webp' });
   const activeBackdrop = useFallback ? rawBackdrop : optimizedBackdrop;
+
+  useEffect(() => {
+    if (movie.relatedMovies && movie.relatedMovies.length > 0) return;
+    let active = true;
+    const primaryGenre = movie.genres?.[0] || 'hanh-dong';
+    getRelatedMovies(primaryGenre, movie.slug)
+      .then((items) => {
+        if (active) setFetchedRelated(items);
+      })
+      .catch(() => {
+        if (active) setFetchedRelated([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [movie.slug, movie.genres, movie.relatedMovies]);
+
+  const relatedMovies =
+    movie.relatedMovies && movie.relatedMovies.length > 0 ? movie.relatedMovies : fetchedRelated;
+
+  const castMembers: PersonCredit[] =
+    movie.castMembers && movie.castMembers.length > 0
+      ? movie.castMembers
+      : [
+          ...(movie.directors || []).map((d) => ({ name: d, role: 'director' as const, character: 'Đạo diễn' })),
+          ...(movie.actors || []).map((a) => ({ name: a, role: 'actor' as const })),
+        ];
+
+  const epRows = server && server.episodes.length > 0 ? Math.ceil(server.episodes.length / 8) : 0;
+  const castRow = 3 + epRows;
+  const relatedRow = castRow + 1;
 
   const handleSave = () => {
     setSaved(true);
@@ -206,6 +244,76 @@ export function MovieDetail({
         ) : (
           <div className="tv-detail-empty-server">
             <p>Nguồn phát này hiện chưa cập nhật tập. Vui lòng chọn nguồn khác ở trên.</p>
+          </div>
+        )}
+
+        {/* Cast & Crew Carousel / Rail */}
+        {castMembers.length > 0 && (
+          <div className="tv-detail-section tv-cast-section">
+            <h2 className="tv-section-title">
+              <span>Diễn Viên & Đạo Diễn</span>
+              <small className="tv-section-subtitle">Dàn nhân vật và người sáng tạo</small>
+            </h2>
+
+            <div className="tv-cast-rail">
+              {castMembers.map((person, index) => (
+                <button
+                  key={`${person.name}-${index}`}
+                  type="button"
+                  className="tv-cast-card"
+                  data-tv-focusable="true"
+                  data-focus-id={`cast-${index}`}
+                  data-focus-row={castRow}
+                  onClick={() => onSelectPerson?.(person.name, person.role)}
+                >
+                  <div className="tv-cast-avatar">
+                    {person.avatarUrl ? (
+                      <img
+                        src={optimizeImageUrl(person.avatarUrl, { width: 120, height: 120, quality: 80, format: 'webp' })}
+                        alt={person.name}
+                        className="tv-cast-avatar-img"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : null}
+                    <div className="tv-cast-avatar-fallback" aria-hidden="true">
+                      <User weight="bold" />
+                    </div>
+                  </div>
+                  <div className="tv-cast-info">
+                    <span className="tv-cast-name">{person.name}</span>
+                    <span className="tv-cast-role">
+                      {person.character || (person.role === 'director' ? 'Đạo diễn' : 'Diễn viên')}
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* More Like This / Related Movies Rail */}
+        {relatedMovies.length > 0 && (
+          <div className="tv-detail-section tv-related-section">
+            <h2 className="tv-section-title">
+              <span>Nội Dung Tương Tự</span>
+              <small className="tv-section-subtitle">Phim cùng thể loại gợi ý cho bạn</small>
+            </h2>
+
+            <div className="tv-related-rail">
+              {relatedMovies.map((item, index) => (
+                <MovieCard
+                  key={item.id || item.slug || index}
+                  movie={item}
+                  variant="standard"
+                  focusId={`related-${item.id || item.slug || index}`}
+                  focusRow={relatedRow}
+                  onSelect={(selected) => onSelectMovie?.(selected)}
+                />
+              ))}
+            </div>
           </div>
         )}
       </div>

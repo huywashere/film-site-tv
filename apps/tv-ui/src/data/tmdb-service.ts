@@ -35,6 +35,130 @@ export function getTmdbPosterUrl(path?: string, size: 'w342' | 'w500' | 'w780' |
   return `${TMDB_IMAGE_BASE}/${size}${clean}`;
 }
 
+export function getTmdbProfileUrl(path?: string, size: 'w185' | 'h632' | 'original' = 'w185'): string {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return `${TMDB_IMAGE_BASE}/${size}${clean}`;
+}
+
+export interface TmdbPersonCredit {
+  id?: number;
+  name: string;
+  role: 'actor' | 'director';
+  character?: string;
+  avatarUrl?: string;
+}
+
+const creditsMemoryCache = new Map<string, TmdbPersonCredit[]>();
+
+/**
+ * Lấy thông tin dàn diễn viên & đạo diễn kèm ảnh đại diện từ TMDB
+ */
+export async function fetchTmdbCredits(options: {
+  title: string;
+  originalTitle?: string;
+  year?: number;
+  tmdbId?: string | number;
+  tmdbType?: 'movie' | 'tv';
+}): Promise<TmdbPersonCredit[]> {
+  const cacheKey = `credits_${options.tmdbId || ''}_${options.originalTitle || options.title}_${options.year || ''}`;
+  if (creditsMemoryCache.has(cacheKey)) {
+    return creditsMemoryCache.get(cacheKey)!;
+  }
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 2500);
+
+  try {
+    let tmdbId = options.tmdbId;
+    let type = options.tmdbType === 'tv' ? 'tv' : 'movie';
+
+    if (!tmdbId) {
+      const query = options.originalTitle?.trim() || options.title.trim();
+      const cleanQuery = encodeURIComponent(query);
+      const searchRes = await fetch(
+        `${TMDB_BASE_URL}/search/multi?api_key=${TMDB_API_KEY}&query=${cleanQuery}&language=vi-VN`,
+        { signal: controller.signal, headers: { Accept: 'application/json' } },
+      );
+      if (searchRes.ok) {
+        const sData = await searchRes.json();
+        const mediaResults = ((sData.results || []) as Array<{
+          id?: number;
+          media_type?: string;
+          release_date?: string;
+          first_air_date?: string;
+        }>).filter(
+          (item) => item.media_type === 'movie' || item.media_type === 'tv',
+        );
+        let match = mediaResults[0];
+        if (options.year) {
+          const yearMatch = mediaResults.find((item) => {
+            const date = item.release_date || item.first_air_date || '';
+            return date.startsWith(String(options.year));
+          });
+          if (yearMatch) match = yearMatch;
+        }
+        if (match) {
+          tmdbId = match.id;
+          type = match.media_type === 'tv' ? 'tv' : 'movie';
+        }
+      }
+    }
+
+    if (!tmdbId) return [];
+
+    const creditsRes = await fetch(
+      `${TMDB_BASE_URL}/${type}/${tmdbId}/credits?api_key=${TMDB_API_KEY}&language=vi-VN`,
+      { signal: controller.signal, headers: { Accept: 'application/json' } },
+    );
+    if (!creditsRes.ok) return [];
+    const cData = await creditsRes.json();
+
+    const results: TmdbPersonCredit[] = [];
+
+    // Directors
+    if (Array.isArray(cData.crew)) {
+      const crewList = cData.crew as Array<{ id?: number; name: string; job?: string; profile_path?: string }>;
+      const directors = crewList.filter((p) => p.job === 'Director');
+      for (const d of directors) {
+        if (!results.some((r) => r.name.toLowerCase() === d.name.toLowerCase())) {
+          results.push({
+            id: d.id,
+            name: d.name,
+            role: 'director',
+            character: 'Đạo diễn',
+            avatarUrl: d.profile_path ? getTmdbProfileUrl(d.profile_path, 'w185') : undefined,
+          });
+        }
+      }
+    }
+
+    // Cast members
+    if (Array.isArray(cData.cast)) {
+      const castList = (cData.cast as Array<{ id?: number; name: string; character?: string; profile_path?: string }>).slice(0, 16);
+      for (const c of castList) {
+        if (!results.some((r) => r.name.toLowerCase() === c.name.toLowerCase())) {
+          results.push({
+            id: c.id,
+            name: c.name,
+            role: 'actor',
+            character: c.character,
+            avatarUrl: c.profile_path ? getTmdbProfileUrl(c.profile_path, 'w185') : undefined,
+          });
+        }
+      }
+    }
+
+    creditsMemoryCache.set(cacheKey, results);
+    return results;
+  } catch {
+    return [];
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /**
  * Tìm kiếm hoặc truy vấn metadata chất lượng cao từ TMDB
  */

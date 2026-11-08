@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MovieSummary } from '@netphim/tv-contracts';
-import { ArrowLeft, Funnel, Sparkle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsDownUp, CalendarBlank, Funnel, Sparkle } from '@phosphor-icons/react';
 import { getSmartCatalog } from '../data/direct-movie-provider';
-import { tvClient } from '../data/tv-client';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { MovieCard } from './movie-card';
 import { OnScreenKeyboard } from './on-screen-keyboard';
@@ -28,10 +27,31 @@ const COUNTRY_FILTERS = [
   'Việt Nam',
 ];
 
+const YEAR_FILTERS = [
+  'Tất cả',
+  '2026',
+  '2025',
+  '2024',
+  '2023',
+  '2022',
+  '2021',
+  '2020',
+  'Trước 2020',
+];
+
+type SortOption = 'latest' | 'views' | 'rating';
+
+const SORT_OPTIONS: { id: SortOption; label: string }[] = [
+  { id: 'latest', label: 'Mới nhất' },
+  { id: 'views', label: 'Xem nhiều' },
+  { id: 'rating', label: 'Đánh giá cao' },
+];
+
 export function CatalogPanel({
   kind,
   title,
   search,
+  initialQuery,
   initialItems,
   onClose,
   onSelect,
@@ -39,12 +59,13 @@ export function CatalogPanel({
   kind: string;
   title: string;
   search?: boolean;
+  initialQuery?: string;
   initialItems?: MovieSummary[];
   onClose: () => void;
   onSelect: (movie: MovieSummary) => void;
 }) {
   useTvOverlayTrap(onClose);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery || '');
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<MovieSummary[]>(initialItems || []);
   const [loading, setLoading] = useState(!initialItems);
@@ -55,6 +76,8 @@ export function CatalogPanel({
   // Bộ lọc đa tiêu chí khi không ở chế độ tìm kiếm
   const [selectedGenre, setSelectedGenre] = useState('Tất cả');
   const [selectedCountry, setSelectedCountry] = useState('Tất cả');
+  const [selectedYear, setSelectedYear] = useState('Tất cả');
+  const [selectedSort, setSelectedSort] = useState<SortOption>('latest');
 
   useEffect(() => {
     if (initialItems) return;
@@ -91,24 +114,58 @@ export function CatalogPanel({
     };
   }, [kind, query, page, initialItems, retryKey]);
 
-  // Lọc cục bộ theo Thể loại và Quốc gia (nếu có thông tin)
+  // Lọc và sắp xếp cục bộ theo Thể loại, Quốc gia, Năm phát hành và Tiêu chí sắp xếp
   const displayedItems = useMemo(() => {
-    if (search || (selectedGenre === 'Tất cả' && selectedCountry === 'Tất cả')) {
+    if (search) {
       return items;
     }
-    return items.filter((item) => {
-      let matchGenre = true;
-      let matchCountry = true;
-      const anyItem = item as unknown as { genres?: string[]; country?: string };
-      if (selectedGenre !== 'Tất cả' && Array.isArray(anyItem.genres)) {
-        matchGenre = anyItem.genres.some((g) => g.toLowerCase().includes(selectedGenre.toLowerCase()));
-      }
-      if (selectedCountry !== 'Tất cả' && anyItem.country) {
-        matchCountry = anyItem.country.toLowerCase().includes(selectedCountry.toLowerCase());
-      }
-      return matchGenre && matchCountry;
-    });
-  }, [items, search, selectedGenre, selectedCountry]);
+
+    let result = items;
+
+    if (selectedGenre !== 'Tất cả' || selectedCountry !== 'Tất cả' || selectedYear !== 'Tất cả') {
+      result = result.filter((item) => {
+        let matchGenre = true;
+        let matchCountry = true;
+        let matchYear = true;
+        const anyItem = item as unknown as { genres?: string[]; country?: string };
+        if (selectedGenre !== 'Tất cả' && Array.isArray(anyItem.genres)) {
+          matchGenre = anyItem.genres.some((g) => g.toLowerCase().includes(selectedGenre.toLowerCase()));
+        }
+        if (selectedCountry !== 'Tất cả' && anyItem.country) {
+          matchCountry = anyItem.country.toLowerCase().includes(selectedCountry.toLowerCase());
+        }
+        if (selectedYear !== 'Tất cả') {
+          if (selectedYear === 'Trước 2020') {
+            matchYear = typeof item.year === 'number' && item.year < 2020;
+          } else {
+            matchYear = item.year === Number(selectedYear);
+          }
+        }
+        return matchGenre && matchCountry && matchYear;
+      });
+    }
+
+    if (selectedSort !== 'latest') {
+      result = [...result].sort((a, b) => {
+        if (selectedSort === 'rating') {
+          const scoreDiff = (b.matchScore ?? 0) - (a.matchScore ?? 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return (b.year ?? 0) - (a.year ?? 0);
+        }
+        if (selectedSort === 'views') {
+          const aViews = (a as unknown as { views?: number }).views ?? (a.rank ? 1000 - a.rank : 0);
+          const bViews = (b as unknown as { views?: number }).views ?? (b.rank ? 1000 - b.rank : 0);
+          if (aViews !== bViews) return bViews - aViews;
+          return (b.matchScore ?? 0) - (a.matchScore ?? 0);
+        }
+        return 0;
+      });
+    } else {
+      result = [...result].sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+    }
+
+    return result;
+  }, [items, search, selectedGenre, selectedCountry, selectedYear, selectedSort]);
 
   return (
     <div
@@ -285,6 +342,50 @@ export function CatalogPanel({
                     ))}
                   </div>
                 </div>
+
+                <div className="tv-filter-row">
+                  <div className="tv-filter-label-wrap">
+                    <CalendarBlank size={16} weight="bold" />
+                    <span className="tv-filter-label">Năm:</span>
+                  </div>
+                  <div className="tv-filter-chips">
+                    {YEAR_FILTERS.map((year, idx) => (
+                      <button
+                        key={year}
+                        type="button"
+                        className={`tv-filter-chip ${selectedYear === year ? 'is-active' : ''}`}
+                        data-tv-focusable="true"
+                        data-focus-id={`filter-year-${idx}`}
+                        data-focus-row={3}
+                        onClick={() => setSelectedYear(year)}
+                      >
+                        {year}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="tv-filter-row">
+                  <div className="tv-filter-label-wrap">
+                    <ArrowsDownUp size={16} weight="bold" />
+                    <span className="tv-filter-label">Sắp xếp:</span>
+                  </div>
+                  <div className="tv-filter-chips">
+                    {SORT_OPTIONS.map((sort, idx) => (
+                      <button
+                        key={sort.id}
+                        type="button"
+                        className={`tv-filter-chip ${selectedSort === sort.id ? 'is-active' : ''}`}
+                        data-tv-focusable="true"
+                        data-focus-id={`filter-sort-${idx}`}
+                        data-focus-row={4}
+                        onClick={() => setSelectedSort(sort.id)}
+                      >
+                        {sort.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -302,7 +403,7 @@ export function CatalogPanel({
                   className="secondary-button"
                   data-tv-focusable="true"
                   data-focus-id="catalog-retry"
-                  data-focus-row={3}
+                  data-focus-row={5}
                   onClick={() => setRetryKey((k) => k + 1)}
                   style={{ padding: '10px 24px', borderRadius: '8px' }}
                 >
@@ -322,7 +423,7 @@ export function CatalogPanel({
                   key={movie.id}
                   movie={movie}
                   focusId={`catalog-${index}`}
-                  focusRow={4 + Math.floor(index / 6)}
+                  focusRow={6 + Math.floor(index / 6)}
                   onSelect={onSelect}
                 />
               ))}
@@ -335,7 +436,7 @@ export function CatalogPanel({
                   className="secondary-button tv-btn-load-more"
                   data-tv-focusable="true"
                   data-focus-id="catalog-more"
-                  data-focus-row={4 + Math.ceil(displayedItems.length / 6) + 1}
+                  data-focus-row={6 + Math.ceil(displayedItems.length / 6) + 1}
                   onClick={() => setPage((value) => value + 1)}
                 >
                   Tải thêm phim

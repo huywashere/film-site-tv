@@ -37,6 +37,8 @@ test('keeps the remote inside the episode drawer and restores focus', async ({pa
 });
 test('reports an unavailable API instead of playing unrelated demo content', async ({page}) => {
   await page.route('**/api/v1/tv/home', route => route.fulfill({status: 503, json: {message: 'Unavailable'}}));
+  await page.route('https://phimapi.com/**', route => route.abort());
+  await page.route('https://phim.nguonc.com/**', route => route.abort());
   await page.goto('/');
   await expect(page.getByRole('heading', {name: 'Không thể mở FlexPhim TV'})).toBeVisible();
   await expect(page.locator('video')).toHaveCount(0);
