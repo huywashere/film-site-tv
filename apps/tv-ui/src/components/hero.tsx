@@ -8,8 +8,8 @@ type HeroProps = {
 };
 
 export function Hero({ hero, onAction, onPlay }: HeroProps) {
-  const matchScore = hero.matchScore ?? 98;
-  const rank = hero.rank ?? 1;
+  const matchScore = hero.matchScore;
+  const rank = hero.rank;
 
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -25,8 +25,8 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
       <div className="hero__content">
         {/* Netflix / Apple TV Trending Ribbon */}
         <div className="hero__ribbon">
-          <span className="hero__ribbon-badge">TOP {rank}</span>
-          <span className="hero__ribbon-text">Thịnh hành nhất trên NetPhim hôm nay</span>
+          <span className="hero__ribbon-badge">{rank ? `TOP ${rank}` : "FLEXPHIM"}</span>
+          <span className="hero__ribbon-text">Khám phá trên FlexPhim TV</span>
         </div>
 
         <h1 id="hero-title" className="hero__title">
@@ -37,13 +37,13 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
 
         {/* Cinematic Specs & Match Score */}
         <div className="hero__metadata" aria-label="Thông số phim">
-          <span className="hero__match-score">{matchScore}% Phù hợp</span>
+          {matchScore !== undefined && <span className="hero__match-score">{matchScore}% Phù hợp</span>}
           {hero.year && <span className="hero__year">{hero.year}</span>}
-          <span className="hero__badge hero__badge--age">T16</span>
+
           {hero.durationLabel && <span className="hero__duration">{hero.durationLabel}</span>}
-          <span className="hero__badge hero__badge--tech">{hero.quality || "4K UHD"}</span>
-          <span className="hero__badge hero__badge--tech">Dolby Vision</span>
-          <span className="hero__badge hero__badge--tech">Dolby Atmos</span>
+          {hero.quality && <span className="hero__badge hero__badge--tech">{hero.quality}</span>}
+
+
         </div>
 
         {hero.genres.length > 0 && (

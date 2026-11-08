@@ -19,3 +19,7 @@ blob-report/
 *.ipk
 *.apk
 *.aab
+.gradle/
+**/build/
+local.properties
+platforms/android-tv/app/src/main/assets/dist/

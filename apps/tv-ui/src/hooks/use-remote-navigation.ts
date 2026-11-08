@@ -3,14 +3,15 @@ import { useEffect } from "react";
 
 const FOCUSABLE_SELECTOR = "[data-tv-focusable='true']:not([disabled])";
 const FOCUS_MEMORY_KEY = "netphim-tv:last-focus";
+const focusRoot = () => { const scopes = document.querySelectorAll('[data-tv-focus-scope]'); return scopes[scopes.length - 1] || document; };
 
 const isVisible = (element: HTMLElement) => {
   const rect = element.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0 && element.offsetParent !== null;
+  return rect.width > 0 && rect.height > 0 && element.offsetParent !== null && !element.closest('[inert]') && !element.closest('.tv-player__osd:not(.tv-player__osd--visible)');
 };
 
 const getFocusableElements = () =>
-  Array.from(document.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+  Array.from(focusRoot().querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     isVisible,
   );
 
@@ -34,21 +35,21 @@ const toDirection = (key: string): FocusDirection | undefined => {
   }
 };
 
-export function useRemoteNavigation(ready: boolean) {
+export function useRemoteNavigation(ready: boolean, scope = 'home') {
   useEffect(() => {
     if (!ready) return;
 
     const focusInitialElement = () => {
-      const rememberedId = sessionStorage.getItem(FOCUS_MEMORY_KEY);
+      const rememberedId = scope === 'home' ? sessionStorage.getItem(FOCUS_MEMORY_KEY) : null;
       const remembered = rememberedId
         ? document.querySelector<HTMLElement>(
             `[data-focus-id="${CSS.escape(rememberedId)}"]`,
           )
         : null;
-      const preferred = document.querySelector<HTMLElement>(
+      const preferred = focusRoot().querySelector<HTMLElement>(
         "[data-tv-focus-default='true']",
       );
-      (remembered && isVisible(remembered) ? remembered : preferred)?.focus();
+      (remembered && isVisible(remembered) ? remembered : preferred || getFocusableElements()[0])?.focus();
     };
 
     const initialFocusId = window.setTimeout(focusInitialElement, 0);
@@ -57,7 +58,7 @@ export function useRemoteNavigation(ready: boolean) {
       const element = event.target as HTMLElement | null;
       const id = element?.dataset.focusId;
       if (!id) return;
-      sessionStorage.setItem(FOCUS_MEMORY_KEY, id);
+      if (scope === 'home') sessionStorage.setItem(FOCUS_MEMORY_KEY, id);
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
@@ -70,6 +71,8 @@ export function useRemoteNavigation(ready: boolean) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       const direction = toDirection(event.key);
+      if (event.defaultPrevented) return;
+      if ((event.target as HTMLElement)?.tagName === 'INPUT' && ['ArrowLeft', 'ArrowRight', 'Backspace'].includes(event.key)) return;
       if (direction) {
         event.preventDefault();
         const elements = getFocusableElements();
@@ -116,7 +119,7 @@ export function useRemoteNavigation(ready: boolean) {
         event.key === "BrowserBack"
       ) {
         event.preventDefault();
-        window.history.back();
+        if (scope === 'home') document.querySelector<HTMLElement>('[data-tv-focus-default]')?.focus();
       }
     };
 
@@ -128,5 +131,5 @@ export function useRemoteNavigation(ready: boolean) {
       document.removeEventListener("focusin", handleFocus);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [ready]);
+  }, [ready, scope]);
 }

@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
-  title: NetPhim TV API
-  version: 1.0.0-draft
+  title: FlexPhim TV API
+  version: 1.0.0
 servers:
-  - url: https://api.netphim.app
+  - url: https://flexphim.top
 paths:
   /api/v1/tv/home:
     get:
@@ -15,26 +15,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TvHomeEnvelope"
-  /api/v1/tv/playback/session:
+  /api/v1/tv/catalog:
+    get:
+      operationId: getTvCatalog
+      parameters:
+        - {in: query, name: kind, schema: {type: string, enum: [latest, series, single, anime, theatrical]}}
+        - {in: query, name: q, schema: {type: string, maxLength: 120}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1, maximum: 1000}}
+      responses:
+        "200": {description: "Envelope containing items and page"}
+  /api/v1/tv/movies/{slug}:
+    get:
+      operationId: getTvMovie
+      parameters:
+        - {in: path, name: slug, required: true, schema: {type: string, maxLength: 180}}
+      responses:
+        "200": {description: "Envelope containing movie metadata and all available provider server groups. Each episode includes key, sources (hls/file/embed), subtitles. See packages/contracts/src/index.ts for TvDetail."}
+        "404": {description: Movie unavailable}
+  /api/v1/tv/device/start:
     post:
-      operationId: createTvPlaybackSession
-      security:
-        - bearerAuth: []
+      responses:
+        "201": {description: "Envelope containing deviceCode, userCode, verificationUri and polling interval. Expires after five minutes."}
+  /api/v1/tv/device/approve:
+    post:
+      security: [{bearerAuth: []}]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [movieId]
+              required: [userCode]
               properties:
-                movieId:
-                  type: string
-                episodeId:
-                  type: string
+                userCode: {type: string, pattern: '^[A-F0-9]{8}$'}
       responses:
-        "200":
-          description: Short-lived ordered playback sources
+        "201": {description: Authenticated phone approval; existing cookie and CSRF policies apply}
+  /api/v1/tv/device/poll:
+    post:
+      responses:
+        "201": {description: "Pending status or one-time approved device session. Body requires 64-character deviceCode; never cache."}
+  /api/v1/tv/device/refresh:
+    post:
+      responses:
+        "201": {description: "Rotate refreshToken supplied in request body; device context and revocation checks apply. Never cache."}
 components:
   securitySchemes:
     bearerAuth:

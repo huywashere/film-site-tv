@@ -140,12 +140,7 @@ button:focus {
 .movie-card {
   border: 0;
   cursor: pointer;
-  transition:
-    transform 200ms var(--ease-spring),
-    opacity 180ms var(--ease-tv),
-    background-color 180ms var(--ease-tv),
-    border-color 180ms var(--ease-tv),
-    box-shadow 200ms var(--ease-spring);
+  transition: transform 200ms var(--ease-spring), opacity 180ms var(--ease-tv);
 }
 
 .nav-button {
@@ -524,10 +519,7 @@ button:focus {
   border-radius: var(--radius-card);
   background: var(--color-surface-raised);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
-  transition:
-    transform 220ms var(--ease-spring),
-    border-color 220ms var(--ease-tv),
-    box-shadow 220ms var(--ease-tv);
+  transition: transform 220ms var(--ease-spring);
 }
 
 .movie-card__artwork img {
@@ -592,7 +584,7 @@ button:focus {
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: color 180ms ease;
+  transition: none;
 }
 
 .movie-card__meta {
@@ -662,10 +654,7 @@ button:focus {
   color: #07080b;
   -webkit-text-stroke: 4px #525666;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.95);
-  transition:
-    color 200ms var(--ease-tv),
-    -webkit-text-stroke 200ms var(--ease-tv),
-    transform 200ms var(--ease-spring);
+  transition: transform 200ms var(--ease-spring);
 }
 
 .movie-card--top10 .movie-card__artwork-wrapper {
@@ -752,6 +741,47 @@ button:focus {
   background: rgb(17 19 25 / 0.92);
   color: var(--color-text-muted);
   font-size: 11px;
+}
+
+.skeleton__brand {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: tv-brand-breathe 2s infinite ease-in-out;
+}
+
+.skeleton__logo {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 16px rgba(124, 58, 237, 0.6));
+}
+
+.skeleton__brand-text {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+
+.skeleton__brand-text span {
+  color: #b69cff;
+}
+
+@keyframes tv-brand-breathe {
+  0%, 100% {
+    opacity: 0.6;
+    transform: translateX(-50%) scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.03);
+    filter: drop-shadow(0 0 24px rgba(124, 58, 237, 0.8));
+  }
 }
 
 .skeleton {

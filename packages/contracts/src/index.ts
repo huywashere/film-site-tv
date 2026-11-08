@@ -58,3 +58,12 @@ export type ApiEnvelope<T> = {
   data: T;
   requestId?: string;
 };
+
+export type TvSource = { id: string; kind: 'hls' | 'file' | 'embed'; url: string };
+export type TvTrack = { label: string; language: string; url: string };
+export type TvServerEpisode = { id: string; key: string; title: string; sources: TvSource[]; subtitles: TvTrack[] };
+export type TvServer = { id: string; provider: string; label: string; episodes: TvServerEpisode[] };
+export type TvDetail = HeroFeature & { servers: TvServer[] };
+export type TvUser = { id: string; username: string; email?: string };
+export type TvHistory = { movieId: string; movieTitle: string; movieThumb?: string; episode?: string; progress: number; duration: number; serverName?: string };
+export type TvWatchlistEntry = { movieId: string; movie?: { id: string; title: string; thumbUrl?: string; posterUrl?: string } };

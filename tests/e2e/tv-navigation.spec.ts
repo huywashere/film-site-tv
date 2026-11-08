@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { mockTvApi } from './fixtures';
+test.beforeEach(async ({page}) => { await mockTvApi(page); });
 
 test("loads local artwork and navigates from menu to a movie rail", async ({
   page,
@@ -46,7 +48,7 @@ test("opens Netflix-grade TV Player on hero play and exits with Escape", async (
   await page.locator("[data-focus-id='hero-play']").click();
 
   // Verify Player region is rendered
-  const player = page.getByRole("region", { name: "Trình phát video NetPhim TV" });
+  const player = page.getByRole("region", { name: "Trình phát video FlexPhim TV" });
   await expect(player).toBeVisible();
   await expect(player.locator(".tv-player__movie-title")).toHaveText(heroTitle);
   await expect(player.locator("[data-focus-id='player-play']")).toBeVisible();

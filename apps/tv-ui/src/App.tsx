@@ -1,99 +1,187 @@
-import type { MovieSummary } from "@netphim/tv-contracts";
-import { useRef, useState } from "react";
-import { FeedError, FeedSkeleton } from "./components/feed-state";
-import { Hero } from "./components/hero";
-import { MovieRail } from "./components/movie-rail";
-import { TvPlayer } from "./components/player/tv-player";
-import { TopNavigation } from "./components/top-navigation";
-import { resolvePlaybackItem } from "./data/playback-fixtures";
-import { fetchRealPlaybackItem } from "./data/movie-provider";
-import { useHomeFeed } from "./hooks/use-home-feed";
-import { useRemoteNavigation } from "./hooks/use-remote-navigation";
-import type { TvPlaybackItem } from "./types/playback";
+import type { HomeSection, MovieSummary, TvDetail, TvServer, TvUser, TvHistory } from '@netphim/tv-contracts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FeedError, FeedSkeleton } from './components/feed-state';
+import { Hero } from './components/hero';
+import { MovieRail } from './components/movie-rail';
+import { TvPlayer } from './components/player/tv-player';
+import { TopNavigation } from './components/top-navigation';
+import { MovieDetail } from './components/movie-detail';
+import { CatalogPanel } from './components/catalog-panel';
+import { AccountPanel } from './components/account-panel';
+import { TvDialog } from './components/tv-dialog';
+import { playbackForServer } from './data/movie-provider';
+import { tvClient, setTvAccessToken } from './data/tv-client';
+import { tvStorage } from './data/tv-storage';
+import { useHomeFeed } from './hooks/use-home-feed';
+import { useRemoteNavigation } from './hooks/use-remote-navigation';
+import type { TvPlaybackItem } from './types/playback';
 
+type Panel = {title: string; kind: string; search?: boolean; items?: MovieSummary[]};
 export function App() {
   const feed = useHomeFeed();
-  const [announcement, setAnnouncement] = useState("");
+  const [detail, setDetail] = useState<TvDetail | null>(null);
   const [playbackItem, setPlaybackItem] = useState<TvPlaybackItem | null>(null);
-  const lastFocusIdRef = useRef<string | null>(null);
-  const playbackSessionRef = useRef(0);
+  const [episodeIndex, setEpisodeIndex] = useState(0);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [account, setAccount] = useState(false);
+  const [user, setUser] = useState<TvUser | null>(null);
+  const [history, setHistory] = useState<TvHistory[]>(() => tvStorage.getLocalHistory());
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const requestRef = useRef<AbortController | null>(null);
+  const lastFocus = useRef<string | null>(null);
+  const activeDetail = useRef<TvDetail | null>(null);
+  const refreshToken = useRef<string | undefined>(undefined);
+  const overlay = Boolean(detail || panel || account || loading);
+  useRemoteNavigation(feed.status !== 'loading', overlay ? 'dialog' : playbackItem ? 'player' : 'home');
 
-  const ready = feed.status !== "loading" && !playbackItem;
-  useRemoteNavigation(ready);
+  const syncAccount = useCallback(async () => {
+    const me = await tvClient.getMe();
+    setUser(me);
+    const serverEntries = await tvClient.getHistory().catch(() => []);
+    const localEntries = tvStorage.getLocalHistory();
+    const merged = Array.isArray(serverEntries) && serverEntries.length ? serverEntries : localEntries;
+    setHistory(merged);
+  }, []);
 
-  const announce = (message: string) => {
-    setAnnouncement(`${message}. Tính năng đang được kết nối.`);
-  };
-
-  const startPlayback = async (movie: MovieSummary) => {
-    const activeElement = document.activeElement as HTMLElement | null;
-    lastFocusIdRef.current = activeElement?.dataset.focusId ?? null;
-    const currentSession = ++playbackSessionRef.current;
-
-    // 1. Initial responsive open
-    const initial = resolvePlaybackItem(movie);
-    setPlaybackItem(initial);
-
-    // 2. Fetch real episodes and real m3u8 stream
-    try {
-      const realItem = await fetchRealPlaybackItem(movie);
-      if (playbackSessionRef.current === currentSession) {
-        setPlaybackItem(realItem);
-      }
-    } catch {
-      // Keep initial stream
+  useEffect(() => {
+    let active = true;
+    const storedRefresh = tvStorage.getRefreshToken();
+    if (storedRefresh) {
+      refreshToken.current = storedRefresh;
+      tvClient.refreshSession(storedRefresh).then(tokens => {
+        if (!active) return;
+        refreshToken.current = tokens.refreshToken;
+        tvStorage.setRefreshToken(tokens.refreshToken);
+        setTvAccessToken(tokens.accessToken);
+        void syncAccount();
+      }).catch(() => {
+        if (!active) return;
+        refreshToken.current = undefined;
+        tvStorage.clearTokens();
+        setTvAccessToken();
+      });
+    } else {
+      void tvClient.getMe().then(async me => {
+        if (!active) return;
+        setUser(me);
+        const entries = await tvClient.getHistory();
+        if (active && Array.isArray(entries)) setHistory(entries);
+      }).catch(() => {});
     }
+    return () => { active = false; };
+  }, [syncAccount]);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 6000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!refreshToken.current) return;
+      void tvClient.refreshSession(refreshToken.current).then(tokens => {
+        refreshToken.current = tokens.refreshToken;
+        tvStorage.setRefreshToken(tokens.refreshToken);
+        setTvAccessToken(tokens.accessToken);
+      }).catch(() => {
+        refreshToken.current = undefined;
+        tvStorage.clearTokens();
+        setTvAccessToken();
+        setUser(null);
+        setHistory(tvStorage.getLocalHistory());
+        setMessage('Phiên đăng nhập đã hết hạn. Hãy ghép lại tài khoản.');
+      });
+    }, 10 * 60_000);
+    return () => { window.clearInterval(timer); requestRef.current?.abort(); };
+  }, []);
+  const authenticated = useCallback((token: string) => {
+    refreshToken.current = token;
+    tvStorage.setRefreshToken(token);
+    void syncAccount().then(() => { setAccount(false); setMessage('Đã đồng bộ tài khoản FlexPhim'); }).catch(() => setMessage('Chưa tải được tài khoản. Hãy thử lại.'));
+  }, [syncAccount]);
+  const rememberFocus = () => { lastFocus.current = (document.activeElement as HTMLElement | null)?.dataset.focusId || null; };
+  const restoreFocus = () => { window.setTimeout(() => { if (lastFocus.current) document.querySelector<HTMLElement>(`[data-focus-id="${CSS.escape(lastFocus.current)}"]`)?.focus(); }, 0); };
+  const play = (movie: TvDetail, server: TvServer, index?: number) => {
+    try {
+      const saved = history.find(entry => entry.movieId === movie.id && (!entry.serverName || entry.serverName === server.label));
+      const resumedIndex = saved ? server.episodes.findIndex(episode => episode.key === saved.episode) : -1;
+      const selected = index ?? (resumedIndex >= 0 ? resumedIndex : 0);
+      setPlaybackItem(playbackForServer(movie, server, selected === resumedIndex ? saved?.progress || 0 : 0));
+      setEpisodeIndex(selected); setDetail(null); setPanel(null); activeDetail.current = movie;
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Không mở được nguồn phim'); }
   };
-
-  const closePlayback = () => {
-    playbackSessionRef.current = 0;
-    setPlaybackItem(null);
-    window.setTimeout(() => {
-      if (lastFocusIdRef.current) {
-        document
-          .querySelector<HTMLElement>(
-            `[data-focus-id="${CSS.escape(lastFocusIdRef.current)}"]`,
-          )
-          ?.focus();
+  const openMovie = async (movie: MovieSummary, autoPlay = false) => {
+    rememberFocus(); requestRef.current?.abort();
+    const controller = new AbortController(); requestRef.current = controller; setLoading(true);
+    try {
+      const data = await tvClient.getDetail(movie.slug, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data.servers)) throw new Error('Dữ liệu nguồn phát không hợp lệ');
+      activeDetail.current = data;
+      if (autoPlay && data.servers[0]) play(data, data.servers[0]);
+      else { setDetail(data); setPanel(null); }
+    } catch (error) { if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : 'Không tải được phim'); }
+    finally { if (!controller.signal.aborted) setLoading(false); }
+  };
+  const saveProgress = useCallback((progress: number, duration: number, episode: string) => {
+    if (!playbackItem || !Number.isFinite(progress) || !Number.isFinite(duration) || duration <= 0) return;
+    const data = {movieId: playbackItem.id, movieTitle: playbackItem.title, movieThumb: playbackItem.posterUrl, episode, progress, duration, serverName: playbackItem.serverLabel};
+    tvStorage.saveLocalHistory(data);
+    setHistory(previous => [data, ...previous.filter(entry => entry.movieId !== data.movieId || entry.episode !== episode)]);
+    if (user) {
+      void tvClient.saveHistory(data).catch(() => {});
+    }
+  }, [user, playbackItem]);
+  const action = async (label: string) => {
+    rememberFocus();
+    const kinds: Record<string, string> = {'Phim bộ': 'series', 'Phim lẻ': 'single', 'Hoạt hình': 'anime', 'Mới cập nhật': 'latest'};
+    if (label === 'Trang chủ') { setPanel(null); return; }
+    if (label === 'Chi tiết' && feed.status === 'ready') { void openMovie(feed.data.hero); return; }
+    if (label === 'Tìm kiếm' || kinds[label]) { setPanel({title: label, kind: kinds[label] || 'latest', search: label === 'Tìm kiếm'}); return; }
+    if (label === 'Tài khoản' || label === 'Thiết bị') { setAccount(true); return; }
+    setLoading(true);
+    try {
+      if (label === 'Xem sau') {
+        const entries = user ? await tvClient.getWatchlist().catch(() => tvStorage.getLocalWatchlist()) : tvStorage.getLocalWatchlist();
+        const items: MovieSummary[] = entries.flatMap(entry => entry.movie ? [{id: entry.movieId, slug: entry.movieId, title: entry.movie.title, poster: {src: entry.movie.posterUrl || entry.movie.thumbUrl || '', alt: entry.movie.title}}] : []);
+        setPanel({title: 'Xem sau', kind: 'latest', items});
+      } else {
+        const entries = user ? await tvClient.getHistory().catch(() => tvStorage.getLocalHistory()) : tvStorage.getLocalHistory();
+        setHistory(entries);
+        const items: MovieSummary[] = entries.filter((entry, index) => entries.findIndex(other => other.movieId === entry.movieId) === index).map(entry => ({id: entry.movieId, slug: entry.movieId, title: entry.movieTitle, poster: {src: entry.movieThumb || '', alt: entry.movieTitle}, progressPercent: entry.duration > 0 ? Math.min(100, entry.progress / entry.duration * 100) : 0}));
+        setPanel({title: 'Lịch sử xem', kind: 'latest', items});
       }
-    }, 60);
+    } catch { setMessage('Không tải được thư viện của bạn'); } finally { setLoading(false); }
   };
-
-  if (feed.status === "loading") return <FeedSkeleton />;
-  if (feed.status === "error") return <FeedError message={feed.message} />;
-
-  return (
-    <div className="tv-app">
-      <TopNavigation onAction={announce} />
-      <main>
-        <Hero
-          hero={feed.data.hero}
-          onAction={announce}
-          onPlay={() => startPlayback(feed.data.hero)}
-        />
-        <div className="rails">
-          {feed.data.sections.map((section, index) => (
-            <MovieRail
-              key={section.id}
-              section={section}
-              rowIndex={index}
-              onSelect={startPlayback}
-            />
-          ))}
-        </div>
+  const closePlayback = () => { setPlaybackItem(null); restoreFocus(); };
+  const closeDetail = () => { setDetail(null); restoreFocus(); };
+  if (feed.status === 'loading') return <FeedSkeleton />;
+  if (feed.status === 'error') return <FeedError message={feed.message} />;
+  const continued = history.filter((entry, index) => entry.duration > 0 && entry.progress > 0 && entry.progress / entry.duration < .95 && history.findIndex(other => other.movieId === entry.movieId) === index).map(entry => ({id: entry.movieId, slug: entry.movieId, title: entry.movieTitle, poster: {src: entry.movieThumb || '', alt: entry.movieTitle}, progressPercent: Math.min(100, entry.progress / entry.duration * 100)}));
+  const sections: HomeSection[] = continued.length ? [{id: 'continue-watching', title: 'Tiếp tục xem', variant: 'continue', items: continued}, ...feed.data.sections] : feed.data.sections;
+  return <div className="tv-app">
+    <div inert={overlay || Boolean(playbackItem)}>
+      <TopNavigation onAction={label => void action(label)} />
+      <main><Hero hero={feed.data.hero} onAction={() => void openMovie(feed.data.hero)} onPlay={() => void openMovie(feed.data.hero, true)} />
+        <div className="rails">{sections.map((section, index) => <MovieRail key={section.id} section={section} rowIndex={index} onSelect={movie => void openMovie(movie)} />)}</div>
       </main>
-
-      {/* Netflix-Grade Fullscreen TV Video Player */}
-      {playbackItem && (
-        <TvPlayer item={playbackItem} onClose={closePlayback} />
-      )}
-
-      {feed.source === "demo" && (
-        <div className="demo-notice">Đang dùng dữ liệu giao diện cục bộ</div>
-      )}
-      <div className="sr-only" aria-live="polite">
-        {announcement}
-      </div>
     </div>
-  );
+    {playbackItem && <div inert={overlay}><TvPlayer key={`${playbackItem.id}:${playbackItem.serverId}:${episodeIndex}`} item={playbackItem} initialEpisodeIndex={episodeIndex} onClose={closePlayback} onSources={() => { if (activeDetail.current) setDetail(activeDetail.current); }} onProgress={saveProgress} /></div>}
+    {panel && !loading && <CatalogPanel key={panel.title} {...panel} initialItems={panel.items} onClose={() => { setPanel(null); restoreFocus(); }} onSelect={movie => void openMovie(movie)} />}
+    {detail && !loading && <MovieDetail movie={detail} onClose={closeDetail} onPlay={(server, index) => play(detail, server, index)} onSave={() => {
+      tvStorage.addLocalWatchlist({ movieId: detail.id, movie: { id: detail.id, title: detail.title, posterUrl: detail.poster.src } });
+      if (user) {
+        void tvClient.addWatchlist(detail).then(() => setMessage('Đã thêm vào xem sau')).catch(() => setMessage('Đã lưu xem sau vào TV'));
+      } else {
+        setMessage('Đã lưu vào danh sách xem sau của TV');
+      }
+    }} />}
+    {account && <AccountPanel user={user} onAuthenticated={authenticated} onClose={() => { setAccount(false); restoreFocus(); }} onLogout={() => {
+      tvStorage.clearTokens();
+      void tvClient.logout().then(() => { setTvAccessToken(); refreshToken.current = undefined; setUser(null); setHistory(tvStorage.getLocalHistory()); setAccount(false); setMessage('Đã đăng xuất TV'); }).catch(() => setMessage('Chưa đăng xuất được. Hãy thử lại.'));
+    }} />}
+    {loading && <TvDialog title="Đang tải phim" onClose={() => { requestRef.current?.abort(); setLoading(false); restoreFocus(); }}><p role="status">Đang lấy dữ liệu và các nguồn phát...</p></TvDialog>}
+    {message && <div className="tv-toast" role="status">{message}</div>}
+    {feed.source === 'demo' && <div className="demo-notice">Dữ liệu giao diện mẫu • Chưa kết nối dịch vụ phim</div>}
+  </div>;
 }

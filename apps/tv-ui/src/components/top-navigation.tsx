@@ -13,6 +13,8 @@ const navigationItems = [
   { label: "Phim bộ", icon: TelevisionSimple },
   { label: "Phim lẻ", icon: FilmStrip },
   { label: "Hoạt hình", icon: Sparkle },
+  { label: "Xem sau", icon: FilmStrip },
+  { label: "Lịch sử", icon: FilmStrip },
 ];
 
 type TopNavigationProps = {

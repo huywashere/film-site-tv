@@ -1,7 +1,7 @@
 import type {
   ApiEnvelope,
-  PlaybackSession,
   TvHomePayload,
+  TvDetail, MovieSummary, TvUser, TvHistory, TvWatchlistEntry,
 } from "@netphim/tv-contracts";
 
 export type TvApiClientOptions = {
@@ -39,16 +39,18 @@ export class TvApiClient {
     return this.request<TvHomePayload>("/api/v1/tv/home", { signal });
   }
 
-  createPlaybackSession(
-    input: { movieId: string; episodeId?: string },
-    signal?: AbortSignal,
-  ) {
-    return this.request<PlaybackSession>("/api/v1/tv/playback/session", {
-      method: "POST",
-      body: JSON.stringify(input),
-      signal,
-    });
-  }
+  getDetail(slug: string, signal?: AbortSignal) { return this.request<TvDetail>(`/api/v1/tv/movies/${encodeURIComponent(slug)}`, { signal }); }
+  getCatalog(kind = 'latest', q = '', page = 1, signal?: AbortSignal) { return this.request<{items: MovieSummary[]; page: number}>(`/api/v1/tv/catalog?${new URLSearchParams({kind, q, page: String(page)})}`, { signal }); }
+  getMe() { return this.request<TvUser>('/api/v1/auth/me'); }
+  getHistory() { return this.request<TvHistory[]>('/api/v1/users/me/watch-history'); }
+  saveHistory(data: TvHistory) { return this.request('/api/v1/users/me/watch-history', {method: 'PUT', body: JSON.stringify(data)}); }
+  getWatchlist() { return this.request<TvWatchlistEntry[]>('/api/v1/users/me/watchlist'); }
+  addWatchlist(movie: MovieSummary) { return this.request('/api/v1/users/me/watchlist', {method: 'PUT', body: JSON.stringify({movieId: movie.id, title: movie.title, thumbUrl: movie.poster.src})}); }
+  removeWatchlist(movieId: string) { return this.request('/api/v1/users/me/watchlist/remove', {method: 'PUT', body: JSON.stringify({movieId})}); }
+  startDevice() { return this.request<{deviceCode: string; userCode: string; verificationUri: string; interval: number}>('/api/v1/tv/device/start', {method: 'POST'}); }
+  pollDevice(deviceCode: string) { return this.request<{status: string; accessToken?: string; refreshToken?: string}>('/api/v1/tv/device/poll', {method: 'POST', body: JSON.stringify({deviceCode})}); }
+  refreshSession(refreshToken: string) { return this.request<{accessToken: string; refreshToken: string}>('/api/v1/tv/device/refresh', {method: 'POST', body: JSON.stringify({refreshToken})}); }
+  logout() { return this.request('/api/v1/auth/logout', {method: 'POST'}); }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (!this.baseUrl) {
@@ -60,15 +62,17 @@ export class TvApiClient {
       () => timeoutController.abort("request-timeout"),
       this.timeoutMs,
     );
-    const combinedSignal = init.signal
-      ? AbortSignal.any([init.signal, timeoutController.signal])
-      : timeoutController.signal;
+    const cancel = () => timeoutController.abort();
+    if (init.signal?.aborted) cancel();
+    else init.signal?.addEventListener('abort', cancel, { once: true });
     const token = this.getAccessToken?.();
 
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      const fetchRequest = this.fetchImpl;
+      const response = await fetchRequest(`${this.baseUrl}${path}`, {
         ...init,
-        signal: combinedSignal,
+        signal: timeoutController.signal,
+        credentials: 'include',
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
@@ -86,8 +90,9 @@ export class TvApiClient {
         );
       }
 
-      const payload = (await response.json()) as ApiEnvelope<T>;
-      return payload.data;
+      const payload: unknown = await response.json();
+      if (payload === null || typeof payload !== 'object') throw new TvApiError('Phản hồi API không hợp lệ');
+      return ('data' in payload ? (payload as ApiEnvelope<T>).data : payload) as T;
     } catch (error) {
       if (error instanceof TvApiError) throw error;
       if (timeoutController.signal.aborted) {
@@ -98,6 +103,7 @@ export class TvApiClient {
       );
     } finally {
       window.clearTimeout(timeoutId);
+      init.signal?.removeEventListener('abort', cancel);
     }
   }
 }

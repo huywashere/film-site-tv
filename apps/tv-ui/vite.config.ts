@@ -11,5 +11,7 @@ export default defineConfig({
   },
   server: {
     strictPort: true,
+    proxy: { '/api': { target: process.env.TV_API_PROXY_TARGET || 'https://flexphim.top', changeOrigin: true } },
   },
+  preview: { proxy: { '/api': { target: process.env.TV_API_PROXY_TARGET || 'https://flexphim.top', changeOrigin: true } } },
 });

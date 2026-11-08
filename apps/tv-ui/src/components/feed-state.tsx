@@ -3,6 +3,10 @@ import { ArrowClockwise, WarningCircle } from "@phosphor-icons/react";
 export function FeedSkeleton() {
   return (
     <main className="skeleton" aria-label="Đang tải nội dung" aria-busy="true">
+      <div className="skeleton__brand">
+        <img src="/brand/flexphim-logo.svg" alt="FlexPhim" className="skeleton__logo" />
+        <span className="skeleton__brand-text">FLEX<span>PHIM</span> TV</span>
+      </div>
       <div className="skeleton__hero" />
       <div className="skeleton__rail">
         {Array.from({ length: 6 }, (_, index) => (
@@ -17,7 +21,7 @@ export function FeedError({ message }: { message: string }) {
   return (
     <main className="feed-error" role="alert">
       <WarningCircle aria-hidden="true" />
-      <h1>Không thể mở NetPhim TV</h1>
+      <h1>Không thể mở FlexPhim TV</h1>
       <p>{message}</p>
       <button
         type="button"

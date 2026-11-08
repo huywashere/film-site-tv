@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.FlexPhimTV" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:colorBackground">#07080B</item>
+    </style>
+</resources>

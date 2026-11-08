@@ -5,6 +5,9 @@ export type TvEpisode = {
   durationLabel: string;
   thumbnailUrl?: string;
   sourceUrl: string;
+  sourceKind?: 'hls' | 'file' | 'embed';
+  key?: string;
+  subtitles?: Array<{ label: string; language: string; url: string }>;
 };
 
 export type TvPlaybackItem = {
@@ -19,6 +22,9 @@ export type TvPlaybackItem = {
   backdropUrl?: string;
   posterUrl: string;
   episodes: TvEpisode[];
+  serverId?: string;
+  serverLabel?: string;
+  resumeSeconds?: number;
 };
 
 export type TvPlayerOptions = {

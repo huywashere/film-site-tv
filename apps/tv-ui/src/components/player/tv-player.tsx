@@ -3,6 +3,7 @@ import {
   ArrowCounterClockwise,
   ArrowLeft,
   FastForward,
+  Gear,
   Pause,
   Play,
   Queue,
@@ -10,18 +11,21 @@ import {
 } from "@phosphor-icons/react";
 import Hls from "hls.js";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tvStorage } from "../../data/tv-storage";
 import type { TvPlaybackItem } from "../../types/playback";
 
 type TvPlayerProps = {
   item: TvPlaybackItem;
   initialEpisodeIndex?: number;
   onClose: () => void;
+  onSources?: () => void;
+  onProgress?: (progress: number, duration: number, episode: string) => void;
 };
 
 const OSD_TIMEOUT_MS = 4000;
 const SKIP_INTRO_TARGET_SEC = 90;
 
-export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerProps) {
+export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, onProgress }: TvPlayerProps) {
   const [currentEpIndex, setCurrentEpIndex] = useState(initialEpisodeIndex);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isBuffering, setIsBuffering] = useState(true);
@@ -38,6 +42,24 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
   const [showNextPip, setShowNextPip] = useState(false);
   const [pipCountdown, setPipCountdown] = useState(10);
   const [showDrawer, setShowDrawer] = useState(false);
+  const [playbackError, setPlaybackError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [showTracks, setShowTracks] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+
+  // Cài đặt nâng cao theo tiêu chuẩn Netflix & Apple TV
+  const [aspectRatio, setAspectRatio] = useState<'contain' | 'cover' | 'fill'>(
+    () => tvStorage.getSettings().aspectRatio,
+  );
+  const [subtitleSize, setSubtitleSize] = useState<'small' | 'medium' | 'large'>(
+    () => tvStorage.getSettings().subtitleSize,
+  );
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const [availableLevels, setAvailableLevels] = useState<Array<{ id: number; height: number; bitrate: number }>>([]);
+  const [currentLevel, setCurrentLevel] = useState<number>(-1); // -1 là Auto ABR
+
+  const progressCallback = useRef(onProgress);
+  useEffect(() => { progressCallback.current = onProgress; }, [onProgress]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -75,7 +97,9 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
   // Initialize HLS Stream
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !currentEpisode?.sourceUrl) return;
+    if (!video || !currentEpisode?.sourceUrl || currentEpisode.sourceKind === 'embed') return;
+    setPlaybackError('');
+    let recoveries = 0;
 
     setIsBuffering(true);
     setCurrentTime(0);
@@ -88,7 +112,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       hlsRef.current = null;
     }
 
-    if (Hls.isSupported()) {
+    if (currentEpisode.sourceKind !== 'file' && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         maxBufferLength: 30,
@@ -106,12 +130,29 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       hls.loadSource(currentEpisode.sourceUrl);
       hls.attachMedia(video);
 
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+        if (data && Array.isArray(data.levels) && data.levels.length > 0) {
+          setAvailableLevels(
+            data.levels.map((lvl, idx) => ({ id: idx, height: lvl.height, bitrate: lvl.bitrate })),
+          );
+        }
         video.play().catch(() => setIsPlaying(false));
       });
 
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (data.fatal) {
+          if (++recoveries > 1) {
+            // Auto failover nếu có callback chọn nguồn khác
+            if (onSources) {
+              setPlaybackError('Nguồn phát bị gián đoạn. Đang mở danh sách nguồn thay thế...');
+              window.setTimeout(() => onSources(), 1200);
+            } else {
+              setPlaybackError('Nguồn phát đang gián đoạn. Hãy thử lại hoặc chọn nguồn khác.');
+            }
+            setIsBuffering(false);
+            hls.destroy();
+            return;
+          }
           switch (data.type) {
             case Hls.ErrorTypes.NETWORK_ERROR:
               hls.startLoad();
@@ -125,9 +166,11 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
           }
         }
       });
-    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    } else if (currentEpisode.sourceKind === 'file' || video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = currentEpisode.sourceUrl;
       video.play().catch(() => setIsPlaying(false));
+    } else {
+      setPlaybackError('Thiết bị chưa hỗ trợ định dạng này. Hãy chọn nguồn khác.'); setIsBuffering(false);
     }
 
     triggerOsd();
@@ -138,7 +181,27 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
         hlsRef.current = null;
       }
     };
-  }, [currentEpisode, triggerOsd]);
+  }, [currentEpisode, triggerOsd, retry, onSources]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !currentEpisode || currentEpisode.sourceKind === 'embed') return;
+    const save = () => { if (video.currentTime > 0 && Number.isFinite(video.duration)) progressCallback.current?.(video.currentTime, video.duration, currentEpisode.key || String(currentEpIndex + 1)); };
+    const resume = () => { if (item.resumeSeconds && currentEpIndex === initialEpisodeIndex && Number.isFinite(video.duration)) video.currentTime = Math.max(0, Math.min(item.resumeSeconds, video.duration - 1)); };
+    const failed = () => { setPlaybackError('Không tải được video. Hãy thử lại hoặc chọn nguồn khác.'); setIsBuffering(false); };
+    video.addEventListener('loadedmetadata', resume);
+    video.addEventListener('pause', save);
+    video.addEventListener('ended', save);
+    video.addEventListener('error', failed);
+    const interval = window.setInterval(save, 30_000);
+    return () => { save(); window.clearInterval(interval); video.removeEventListener('loadedmetadata', resume); video.removeEventListener('pause', save); video.removeEventListener('ended', save); video.removeEventListener('error', failed); };
+  }, [currentEpisode, currentEpIndex, item.resumeSeconds, initialEpisodeIndex]);
+
+  useEffect(() => () => {
+    if (osdTimerRef.current) window.clearTimeout(osdTimerRef.current);
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    if (seekTimerRef.current) window.clearTimeout(seekTimerRef.current);
+  }, []);
 
   // Video event handlers
   useEffect(() => {
@@ -292,12 +355,15 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
   const selectEpisode = useCallback((index: number) => {
     setCurrentEpIndex(index);
     setShowDrawer(false);
+    document.querySelector<HTMLElement>('[data-focus-id="player-play"]')?.focus();
   }, []);
 
   // TV Remote Keydown Handling
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key;
+      if (document.querySelector('.tv-dialog')) return;
+      if ((showDrawer || showNextPip || showTracks || showSettings || playbackError) && key.startsWith('Arrow')) return;
 
       // Handle Back / Escape
       if (
@@ -309,8 +375,16 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       ) {
         event.preventDefault();
         event.stopPropagation();
+        if (showSettings) {
+          setShowSettings(false);
+          document.querySelector<HTMLElement>('[data-focus-id="player-settings"]')?.focus();
+          return;
+        }
+        if (showTracks) { setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); return; }
         if (showDrawer) {
           setShowDrawer(false);
+          triggerOsd();
+          document.querySelector<HTMLElement>('[data-focus-id="player-episodes"]')?.focus();
           return;
         }
         if (showNextPip) {
@@ -340,7 +414,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       if (key === "ArrowUp") {
         event.preventDefault();
         event.stopPropagation();
-        if (showDrawer) return;
+        if (showDrawer || showNextPip || showTracks) return;
         if (!isOsdVisible) {
           triggerOsd();
           document.querySelector<HTMLElement>("[data-focus-id='player-play']")?.focus();
@@ -354,7 +428,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       if (key === "ArrowDown") {
         event.preventDefault();
         event.stopPropagation();
-        if (showDrawer) return;
+        if (showDrawer || showNextPip || showTracks) return;
         if (!isOsdVisible) {
           triggerOsd();
           document.querySelector<HTMLElement>("[data-focus-id='player-play']")?.focus();
@@ -367,7 +441,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       // Handle Arrow Left (Rewind 10s or navigate)
       if (key === "ArrowLeft") {
         const active = document.activeElement as HTMLElement | null;
-        if (showDrawer) return;
+        if (showDrawer || showNextPip || showTracks) return;
         if (isOsdVisible && active && active.dataset.tvFocusable === "true") {
           return;
         }
@@ -380,7 +454,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       // Handle Arrow Right (Forward 10s or navigate)
       if (key === "ArrowRight") {
         const active = document.activeElement as HTMLElement | null;
-        if (showDrawer) return;
+        if (showDrawer || showNextPip || showTracks) return;
         if (isOsdVisible && active && active.dataset.tvFocusable === "true") {
           return;
         }
@@ -415,7 +489,10 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
     };
   }, [
     isOsdVisible,
+    playbackError,
     showDrawer,
+    showTracks,
+    showSettings,
     showNextPip,
     onClose,
     togglePlay,
@@ -446,18 +523,43 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const canSkipIntro = currentTime >= 5 && currentTime < SKIP_INTRO_TARGET_SEC;
 
+  const changeAspectRatio = (ratio: 'contain' | 'cover' | 'fill') => {
+    setAspectRatio(ratio);
+    tvStorage.saveSettings({ aspectRatio: ratio });
+  };
+
+  const changeSubtitleSize = (size: 'small' | 'medium' | 'large') => {
+    setSubtitleSize(size);
+    tvStorage.saveSettings({ subtitleSize: size });
+  };
+
+  const changePlaybackSpeed = (speed: number) => {
+    setPlaybackSpeed(speed);
+    if (videoRef.current) videoRef.current.playbackRate = speed;
+  };
+
+  const changeQualityLevel = (levelIdx: number) => {
+    setCurrentLevel(levelIdx);
+    if (hlsRef.current) {
+      hlsRef.current.currentLevel = levelIdx;
+    }
+  };
+
   return (
-    <div className="tv-player" role="region" aria-label="Trình phát video NetPhim TV">
+    <div className="tv-player" role="region" aria-label="Trình phát video FlexPhim TV" data-tv-focus-scope>
+      {currentEpisode?.sourceKind === 'embed' && <><iframe className="tv-player__embed" src={currentEpisode.sourceUrl} title={`Player ${item.serverLabel || ''}`} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allowFullScreen tabIndex={-1} /><div className="tv-embed-toolbar"><button className="secondary-button" data-tv-focusable="true" data-tv-focus-default="true" data-focus-id="embed-back" data-focus-row="0" onClick={onClose}>Quay lại</button><span>{item.serverLabel} · Player bên ngoài</span><button className="secondary-button" data-tv-focusable="true" data-focus-id="embed-sources" data-focus-row="0" onClick={onSources}>Đổi nguồn</button><button className="secondary-button" data-tv-focusable="true" data-focus-id="embed-controls" data-focus-row="0" onClick={() => document.querySelector<HTMLIFrameElement>('.tv-player__embed')?.focus()}>Điều khiển player</button></div></>}
+      {playbackError && <div className="tv-player-error" role="alert" data-tv-focus-scope><h2>Chưa thể phát phim</h2><p>{playbackError}</p><button className="primary-button" data-tv-focusable="true" data-focus-id="player-retry" data-focus-row="0" onClick={() => setRetry(value => value + 1)}>Thử lại</button><button className="secondary-button" data-tv-focusable="true" data-focus-id="player-error-source" data-focus-row="0" onClick={onSources}>Đổi nguồn</button><button className="secondary-button" data-tv-focusable="true" data-focus-id="player-error-back" data-focus-row="0" onClick={onClose}>Quay lại</button></div>}
       {/* HTML5 Video Element */}
       <video
         ref={videoRef}
-        className="tv-player__video"
+        className={`tv-player__video tv-sub-${subtitleSize}`}
         playsInline
         onClick={togglePlay}
-      />
+        style={currentEpisode?.sourceKind === 'embed' ? {display: 'none'} : {objectFit: aspectRatio}}
+      >{currentEpisode?.subtitles?.map((track, index) => <track key={track.url} kind="subtitles" src={track.url} srcLang={track.language} label={track.label} default={index === 0} />)}</video>
 
       {/* Buffering Indicator */}
-      {isBuffering && (
+      {isBuffering && !playbackError && currentEpisode?.sourceKind !== 'embed' && (
         <div className="tv-player__buffering" aria-live="polite">
           <div className="tv-player__spinner" />
           <span className="tv-player__buffering-text">Đang tải luồng phát...</span>
@@ -492,6 +594,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
       {/* OSD (On-Screen Display) */}
       <div
         className={`tv-player__osd ${isOsdVisible ? "tv-player__osd--visible" : ""}`}
+        style={currentEpisode?.sourceKind === 'embed' ? {display: 'none'} : undefined}
         onClick={triggerOsd}
       >
         {/* Top Header */}
@@ -513,8 +616,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
               {item.quality && (
                 <span className="tv-player__badge">{item.quality}</span>
               )}
-              <span className="tv-player__badge">5.1</span>
-              <span className="tv-player__badge">Vietsub</span>
+              <span className="tv-player__badge">{item.serverLabel || 'FlexPhim'}</span>
             </div>
             <p className="tv-player__episode-title">
               {currentEpisode?.title ?? item.originalTitle}
@@ -534,6 +636,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
               aria-valuemax={duration}
               aria-valuenow={currentTime}
               data-tv-focusable="true"
+              tabIndex={0}
               data-focus-id="player-progress"
               data-focus-row="1"
               onClick={(e) => {
@@ -569,6 +672,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
                 aria-label={isPlaying ? "Tạm dừng" : "Phát tiếp"}
                 data-tv-focusable="true"
                 data-focus-id="player-play"
+                data-tv-focus-default="true"
                 data-focus-row="2"
                 onClick={togglePlay}
               >
@@ -623,12 +727,30 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
                 data-tv-focusable="true"
                 data-focus-id="player-audio"
                 data-focus-row="2"
-                onClick={() => triggerOsd()}
+                onClick={() => { setShowTracks(true); window.setTimeout(() => document.querySelector<HTMLElement>('[data-focus-id="track-off"]')?.focus(), 0); }}
               >
                 <Subtitles weight="bold" />
                 <span>Âm thanh & Phụ đề</span>
               </button>
+
+              {/* Player Settings */}
+              <button
+                type="button"
+                className="tv-player__btn"
+                data-tv-focusable="true"
+                data-focus-id="player-settings"
+                data-focus-row="2"
+                onClick={() => {
+                  setShowSettings(true);
+                  window.setTimeout(() => document.querySelector<HTMLElement>('[data-focus-id="setting-ratio-contain"]')?.focus(), 0);
+                }}
+              >
+                <Gear weight="bold" />
+                <span>Cài đặt phát</span>
+              </button>
             </div>
+
+            <button className="tv-player__btn" data-tv-focusable="true" data-focus-id="player-sources" data-focus-row="2" onClick={onSources}>Nguồn phát</button>
 
             <div className="tv-player__controls-right">
               {/* Skip Intro */}
@@ -652,7 +774,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
 
       {/* Next Episode PIP Countdown Card */}
       {showNextPip && nextEpisode && (
-        <div className="tv-player__next-pip" role="dialog" aria-label="Tập tiếp theo">
+        <div className="tv-player__next-pip" role="dialog" aria-label="Tập tiếp theo" data-tv-focus-scope>
           <div className="tv-player__next-pip-header">
             <span className="tv-player__next-pip-tag">Tập tiếp theo</span>
             <span className="tv-player__next-pip-timer">{pipCountdown}s</span>
@@ -697,7 +819,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
             className="tv-player__drawer-backdrop"
             onClick={() => setShowDrawer(false)}
           />
-          <div className="tv-player__drawer" role="dialog" aria-label="Danh sách tập">
+          <div className="tv-player__drawer" role="dialog" aria-label="Danh sách tập" data-tv-focus-scope>
             <div className="tv-player__drawer-header">
               <h2 className="tv-player__drawer-title">Danh sách tập</h2>
               <span className="tv-player__drawer-hint">Nhấn Trái/Phải để chọn tập • Back để đóng</span>
@@ -737,6 +859,161 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose }: TvPlayerPro
             </div>
           </div>
         </>
+      )}
+      {showTracks && <div className="tv-track-dialog" role="dialog" aria-label="Âm thanh và phụ đề" data-tv-focus-scope><h2>Âm thanh và phụ đề</h2><p>Âm thanh sử dụng các bản có trong nguồn phát.</p><button className="secondary-button" data-tv-focusable="true" data-focus-id="track-off" data-focus-row="0" onClick={() => { const tracks = document.querySelector<HTMLVideoElement>('.tv-player__video')?.textTracks; if (tracks) for (let i = 0; i < tracks.length; i++) tracks[i]!.mode = 'disabled'; setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); }}>Tắt phụ đề</button>{currentEpisode?.subtitles?.map((track, index) => <button key={track.url} className="secondary-button" data-tv-focusable="true" data-focus-id={`track-${index}`} data-focus-row="0" onClick={() => { const tracks = document.querySelector<HTMLVideoElement>('.tv-player__video')?.textTracks; if (tracks) for (let i = 0; i < tracks.length; i++) tracks[i]!.mode = i === index ? 'showing' : 'disabled'; setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); }}>{track.label}</button>)}<button className="secondary-button" data-tv-focusable="true" data-focus-id="track-close" data-focus-row="0" onClick={() => { setShowTracks(false); document.querySelector<HTMLElement>('[data-focus-id="player-audio"]')?.focus(); }}>Đóng</button></div>}
+
+      {/* Advanced Player Settings Modal (Apple TV & Netflix standard) */}
+      {showSettings && (
+        <div className="tv-settings-dialog" role="dialog" aria-label="Cài đặt phát video" data-tv-focus-scope>
+          <div className="tv-settings-header">
+            <h2>Cài đặt phát video</h2>
+            <span className="tv-settings-hint">Dùng phím điều hướng để chọn • Back để thoát</span>
+          </div>
+
+          <div className="tv-settings-content">
+            {/* Tỷ lệ khung hình */}
+            <div className="tv-settings-group">
+              <span className="tv-settings-label">Tỷ lệ khung hình:</span>
+              <div className="tv-settings-options">
+                <button
+                  type="button"
+                  className={`secondary-button ${aspectRatio === 'contain' ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="setting-ratio-contain"
+                  data-focus-row="1"
+                  onClick={() => changeAspectRatio('contain')}
+                >
+                  Chuẩn 16:9
+                </button>
+                <button
+                  type="button"
+                  className={`secondary-button ${aspectRatio === 'cover' ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="setting-ratio-cover"
+                  data-focus-row="1"
+                  onClick={() => changeAspectRatio('cover')}
+                >
+                  Phóng to (Cắt viền)
+                </button>
+                <button
+                  type="button"
+                  className={`secondary-button ${aspectRatio === 'fill' ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="setting-ratio-fill"
+                  data-focus-row="1"
+                  onClick={() => changeAspectRatio('fill')}
+                >
+                  Kéo đầy màn hình
+                </button>
+              </div>
+            </div>
+
+            {/* Cỡ chữ phụ đề */}
+            <div className="tv-settings-group">
+              <span className="tv-settings-label">Cỡ chữ phụ đề (Khoảng cách TV):</span>
+              <div className="tv-settings-options">
+                <button
+                  type="button"
+                  className={`secondary-button ${subtitleSize === 'small' ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="setting-sub-small"
+                  data-focus-row="2"
+                  onClick={() => changeSubtitleSize('small')}
+                >
+                  Nhỏ (24px)
+                </button>
+                <button
+                  type="button"
+                  className={`secondary-button ${subtitleSize === 'medium' ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="setting-sub-medium"
+                  data-focus-row="2"
+                  onClick={() => changeSubtitleSize('medium')}
+                >
+                  Vừa (34px - Khuyên dùng)
+                </button>
+                <button
+                  type="button"
+                  className={`secondary-button ${subtitleSize === 'large' ? 'is-selected' : ''}`}
+                  data-tv-focusable="true"
+                  data-focus-id="setting-sub-large"
+                  data-focus-row="2"
+                  onClick={() => changeSubtitleSize('large')}
+                >
+                  Lớn (44px)
+                </button>
+              </div>
+            </div>
+
+            {/* Tốc độ phát */}
+            <div className="tv-settings-group">
+              <span className="tv-settings-label">Tốc độ phát:</span>
+              <div className="tv-settings-options">
+                {[0.75, 1, 1.25, 1.5].map((speed, idx) => (
+                  <button
+                    key={speed}
+                    type="button"
+                    className={`secondary-button ${playbackSpeed === speed ? 'is-selected' : ''}`}
+                    data-tv-focusable="true"
+                    data-focus-id={`setting-speed-${idx}`}
+                    data-focus-row="3"
+                    onClick={() => changePlaybackSpeed(speed)}
+                  >
+                    {speed === 1 ? '1.0x (Chuẩn)' : `${speed}x`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Chất lượng video nếu có ABR levels */}
+            {availableLevels.length > 0 && (
+              <div className="tv-settings-group">
+                <span className="tv-settings-label">Chất lượng video:</span>
+                <div className="tv-settings-options">
+                  <button
+                    type="button"
+                    className={`secondary-button ${currentLevel === -1 ? 'is-selected' : ''}`}
+                    data-tv-focusable="true"
+                    data-focus-id="setting-quality-auto"
+                    data-focus-row="4"
+                    onClick={() => changeQualityLevel(-1)}
+                  >
+                    Tự động (Auto ABR)
+                  </button>
+                  {availableLevels.map((lvl) => (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      className={`secondary-button ${currentLevel === lvl.id ? 'is-selected' : ''}`}
+                      data-tv-focusable="true"
+                      data-focus-id={`setting-quality-${lvl.id}`}
+                      data-focus-row="4"
+                      onClick={() => changeQualityLevel(lvl.id)}
+                    >
+                      {lvl.height}p
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="tv-settings-footer">
+            <button
+              type="button"
+              className="primary-button"
+              data-tv-focusable="true"
+              data-focus-id="setting-close"
+              data-focus-row="5"
+              onClick={() => {
+                setShowSettings(false);
+                document.querySelector<HTMLElement>('[data-focus-id="player-settings"]')?.focus();
+              }}
+            >
+              Đóng cài đặt
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

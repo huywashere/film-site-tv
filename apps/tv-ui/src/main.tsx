@@ -8,6 +8,7 @@ import { App } from "./App";
 import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/player.css";
+import "./styles/web-parity.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
