@@ -23,4 +23,6 @@ blob-report/
 **/build/
 local.properties
 platforms/android-tv/app/src/main/assets/dist/
+platforms/samsung-tizen/dist/
+platforms/lg-webos/dist/
 .agents/

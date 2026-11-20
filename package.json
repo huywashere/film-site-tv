@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @netphim/tv-ui dev",
-    "build": "pnpm --filter @netphim/tv-ui build",
+    "build": "pnpm --filter @netphim/tv-ui build && node scripts/sync-android-assets.mjs",
     "preview": "pnpm --filter @netphim/tv-ui preview",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",
@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "generate:icons": "node scripts/generate-brand-icons.mjs",
     "sync:android": "node scripts/sync-android-assets.mjs",
+    "sync:platforms": "node scripts/sync-android-assets.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "check:release": "pnpm check && pnpm test:e2e"
   },
