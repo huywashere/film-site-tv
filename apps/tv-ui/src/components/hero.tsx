@@ -34,7 +34,7 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
         <div className="hero__ribbon">
           <div className="hero__ribbon-badge">
             <Sparkle weight="fill" size={12} />
-            <span>{rank ? `TOP ${rank} HÔM NAY` : "FLEXPHIM EXCLUSIVE"}</span>
+            <span>{rank ? `TOP ${rank} HÔM NAY` : "FLEXPHIM SPOTLIGHT"}</span>
           </div>
           <span className="hero__ribbon-text">Trải nghiệm điện ảnh đỉnh cao</span>
         </div>
@@ -47,9 +47,14 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
 
         {/* Cinematic Specs & Match Score */}
         <div className="hero__metadata" aria-label="Thông số phim">
+          {hero.rating ? (
+            <span className="hero__badge hero__badge--imdb">
+              IMDb {hero.rating.toFixed(1)}
+            </span>
+          ) : null}
           <span className="hero__match-score">{matchScore}% Phù hợp</span>
           {hero.year && <span className="hero__year">{hero.year}</span>}
-          <span className="hero__badge hero__badge--tech">{hero.quality || "4K ULTRA HD"}</span>
+          <span className="hero__badge hero__badge--tech">{hero.quality || "FHD 1080P"}</span>
           <span className="hero__badge hero__badge--tech">DOLBY VISION</span>
           <span className="hero__badge hero__badge--tech">5.1 ATMOS</span>
           <span className="hero__badge hero__badge--age">T16</span>

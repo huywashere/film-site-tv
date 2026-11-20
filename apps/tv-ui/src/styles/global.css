@@ -84,16 +84,18 @@ button:focus {
   min-width: 220px;
 }
 
-/* WeTV & iQIYI TV Framed Navigation Bar */
+/* FlexPhim Web Parity Frosted Glass Floating Navigation Bar */
 .topbar__capsule {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
-  background: #11131a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-btn-lg);
-  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.85);
+  gap: 6px;
+  padding: 6px 10px;
+  background: rgba(20, 20, 20, 0.78);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
 }
 
 .brand {
@@ -103,32 +105,43 @@ button:focus {
   min-width: max-content;
 }
 
+.brand__logo,
 .brand__symbol {
-  width: 35px;
-  height: 35px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
-  filter: drop-shadow(0 2px 8px rgba(124, 58, 237, 0.4));
+  filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.45));
 }
 
 .brand__wordmark {
-  font-size: 22px;
+  font-size: 25px;
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  line-height: 1;
 }
 
-.brand__wordmark span {
-  color: #b69cff;
+.brand__wordmark span,
+.brand__wordmark-accent {
+  background: linear-gradient(135deg, #a78bfa 0%, #f472b6 50%, #818cf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.45));
 }
 
 .brand__platform {
-  margin-left: 2px;
-  color: var(--color-text-muted);
-  font-size: 11px;
+  margin-left: 6px;
+  background: rgba(167, 139, 250, 0.15);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: #c4b5fd;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.16em;
-  padding: 2px 5px;
+  letter-spacing: 0.12em;
+  padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
 }
 
 .nav-button,
@@ -145,13 +158,13 @@ button:focus {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1.5px solid transparent;
-  border-radius: var(--radius-btn-sm);
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
   background: transparent;
-  color: var(--color-text-muted);
+  color: #9ca3af;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -164,35 +177,37 @@ button:focus {
 
 .nav-button--active {
   background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.18);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .nav-button:focus-visible {
-  background: #ffffff;
-  color: #07080b;
-  border-color: #ffffff;
-  border-radius: var(--radius-btn-sm);
+  background: #ffffff !important;
+  color: #07080b !important;
+  border-color: #ffffff !important;
+  border-radius: 9999px;
   transform: scale(1.06);
-  box-shadow: 0 0 0 2.5px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.7);
 }
 
 .nav-button:focus-visible .nav-button__icon {
-  color: #07080b;
+  color: #07080b !important;
 }
 
-/* WeTV / iQIYI Box Framed Icon Button */
+/* FlexPhim Frosted Glass Circular Icon Button */
 .icon-button {
   display: grid;
   width: 44px;
   height: 44px;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--radius-btn);
-  background: #141720;
-  color: var(--color-text-secondary);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #d1d5db;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   outline: none;
 }
@@ -203,12 +218,12 @@ button:focus {
 }
 
 .icon-button:focus-visible {
-  background: #ffffff;
-  color: #07080b;
-  transform: scale(1.1);
-  border-color: #ffffff;
-  border-radius: var(--radius-btn);
-  box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.75);
+  background: #ffffff !important;
+  color: #07080b !important;
+  border-color: #ffffff !important;
+  border-radius: 50%;
+  transform: scale(1.12);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.75);
 }
 
 /* Netflix & Apple TV Spotlight Hero */
@@ -640,7 +655,7 @@ button:focus {
 
 .movie-card--top10 {
   display: flex !important;
-  align-items: center;
+  align-items: flex-start;
   position: relative;
   overflow: visible;
 }
@@ -648,12 +663,12 @@ button:focus {
 .movie-card__rank {
   position: relative;
   z-index: 1;
-  width: 44%;
-  height: 100%;
+  width: 42%;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  margin-right: -16px;
+  margin-right: -10px;
+  margin-top: 36px;
   user-select: none;
   pointer-events: none;
 }
@@ -662,20 +677,26 @@ button:focus {
   font-size: clamp(96px, 8vw, 140px);
   font-weight: 900;
   line-height: 0.76;
-  letter-spacing: -0.08em;
-  /* Metallic gradient effect — Netflix Top 10 style */
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(200, 200, 220, 0.75) 35%,
-    rgba(100, 110, 130, 0.55) 70%,
-    rgba(30, 35, 50, 0.4) 100%
-  );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.9));
-  transition: transform 200ms var(--ease-spring), filter 200ms ease;
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 3px #4b5563;
+  transition: transform 200ms var(--ease-spring), -webkit-text-stroke 200ms ease;
+  user-select: none;
+}
+
+.movie-card__rank-number[data-rank="1"] {
+  -webkit-text-stroke: 4px #ffd400;
+  filter: drop-shadow(0 0 16px rgba(255, 212, 0, 0.45));
+}
+
+.movie-card__rank-number[data-rank="2"] {
+  -webkit-text-stroke: 4px #ff4f91;
+  filter: drop-shadow(0 0 16px rgba(255, 79, 145, 0.45));
+}
+
+.movie-card__rank-number[data-rank="3"] {
+  -webkit-text-stroke: 4px #22d3ee;
+  filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.45));
 }
 
 .movie-card--top10 .movie-card__artwork-wrapper {
@@ -686,10 +707,9 @@ button:focus {
 }
 
 .movie-card--top10:focus-visible .movie-card__rank-number {
-  -webkit-text-stroke: 4px #ffffff;
-  color: #1f2937;
+  -webkit-text-stroke: 4px #ffffff !important;
   transform: scale(1.08) translateY(-4px);
-  text-shadow: 0 0 24px rgba(255, 255, 255, 0.5);
+  filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.75)) !important;
 }
 
 /* Continue Watching Landscape 16:9 Cards */

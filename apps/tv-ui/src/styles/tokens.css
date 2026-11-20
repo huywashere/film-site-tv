@@ -6,42 +6,42 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Deep Cinematic Pure Black Canvas (FlexPhim Web & WeTV/iQIYI Multi-Color Harmony) */
-  --color-canvas: #090a0f;
-  --color-surface: #11131a;
-  --color-surface-raised: #181b24;
+  /* Deep Cinematic Pure Black Canvas (FlexPhim Web Standard) */
+  --color-canvas: #141414;
+  --color-surface: #181920;
+  --color-surface-raised: #22242e;
   --color-text: #ffffff;
   --color-text-secondary: #c8ccd8;
   --color-text-muted: #8b90a0;
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-subtle: rgba(255, 255, 255, 0.05);
 
-  /* Rich & Vibrant Multi-Color Brand Accents */
-  --color-accent: #8b5cf6;
-  --color-accent-strong: #7c3aed;
+  /* Rich & Vibrant Brand Accents (FlexPhim Signature Violet & Accents) */
+  --color-accent: #a855f7;
+  --color-accent-strong: #9333ea;
   --color-wetv-orange: #ff5b00;
-  --color-iqiyi-green: #00e53b;
-  --color-wetv-blue: #00c8ff;
+  --color-iqiyi-green: #10b981;
+  --color-wetv-blue: #2563eb;
   --color-netflix-red: #e50914;
   --color-score-green: #46d369;
-  --color-vip-gold: #f5a623;
-  --color-gold-badge: #f5a623;
+  --color-vip-gold: #f5c518;
+  --color-gold-badge: #f5c518;
 
   /* Framed Surfaces & Clean Borders */
-  --glass-surface: rgba(17, 19, 26, 0.92);
-  --glass-surface-elevated: rgba(24, 27, 36, 0.95);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
-  --glass-blur: none;
+  --glass-surface: rgba(20, 20, 20, 0.88);
+  --glass-surface-elevated: rgba(28, 29, 36, 0.95);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  --glass-blur: blur(28px) saturate(180%);
 
   /* Pure White Crisp Focus Elevation */
   --focus-ring: #ffffff;
   --focus-glow: 0 0 0 3px #ffffff, 0 16px 36px rgba(0, 0, 0, 0.85);
   --focus-card-glow: 0 0 0 3px #ffffff, 0 20px 48px rgba(0, 0, 0, 0.9);
 
-  /* Geometry & Rhythm - WeTV / iQIYI Framed Control Box Standard */
-  --radius-card: 14px;
-  --radius-card-lg: 18px;
+  /* Geometry & Rhythm - FlexPhim Standard */
+  --radius-card: 10px;
+  --radius-card-lg: 14px;
   --radius-control: 8px;
   --radius-btn-sm: 6px;
   --radius-btn: 8px;

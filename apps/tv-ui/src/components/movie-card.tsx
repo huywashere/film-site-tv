@@ -1,5 +1,5 @@
 import type { MovieSummary } from "@netphim/tv-contracts";
-import { ImageBroken } from "@phosphor-icons/react";
+import { ImageBroken, Play } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { optimizeImageUrl } from "../data/image-optimizer";
 
@@ -60,12 +60,15 @@ export function MovieCard({
       data-tv-focusable="true"
       data-focus-id={focusId}
       data-focus-row={focusRow}
+      data-rank={rank}
       onClick={() => onSelect(movie)}
       aria-label={`Mở ${movie.title}`}
     >
       {isTop10 && (
         <div className="movie-card__rank" aria-hidden="true">
-          <span className="movie-card__rank-number">{rank}</span>
+          <span className="movie-card__rank-number" data-rank={rank}>
+            {rank}
+          </span>
         </div>
       )}
 
@@ -84,24 +87,37 @@ export function MovieCard({
             />
           )}
 
-          {/* Apple TV Specular Sheen & Overlay */}
-          <span className="movie-card__sheen" aria-hidden="true" />
-
-          {/* iQIYI / WeTV Exclusive Badge */}
+          {/* Top-left: IMDb/TMDB Rating Badge OR Vietsub Badge (Matching Web FilmCard) */}
           {!isContinue && (
-            <span className="movie-card__badge-exclusive">ĐỘC QUYỀN</span>
+            <span className="movie-card__badge-top-left">
+              {movie.rating ? (
+                <span className="movie-card__badge-imdb">
+                  IMDb {movie.rating.toFixed(1)}
+                </span>
+              ) : (
+                <span className="movie-card__badge-sub">Vietsub</span>
+              )}
+            </span>
           )}
 
-          {/* Media Badges */}
+          {/* Top-right: Quality Badge (FHD / HD) */}
           {movie.quality && !isContinue && (
             <span className="movie-card__quality">{movie.quality}</span>
           )}
 
-          {isContinue && (
-            <span className="movie-card__play-badge" aria-hidden="true">
-              <span className="movie-card__play-icon" />
+          {/* Bottom-left: Subtitle Badge if rating is at top-left */}
+          {!isContinue && Boolean(movie.rating) && (
+            <span className="movie-card__badge-bottom-left">
+              <span className="movie-card__badge-sub">Vietsub</span>
             </span>
           )}
+
+          {/* Center Play Button Overlay on Focus/Hover */}
+          <span className="movie-card__play-badge" aria-hidden="true">
+            <span className="movie-card__play-icon">
+              <Play weight="fill" />
+            </span>
+          </span>
 
           {/* Continue Watching Progress Bar */}
           {movie.progressPercent !== undefined && (
@@ -115,15 +131,19 @@ export function MovieCard({
         </span>
 
         <span className="movie-card__info">
-          <span className="movie-card__title">{movie.title}</span>
+          <span className="movie-card__title" title={movie.title}>
+            {movie.title}
+          </span>
           <span className="movie-card__meta">
-            {movie.rating && (
-              <span className="movie-card__rating">★ {movie.rating.toFixed(1)}</span>
-            )}
-            {movie.matchScore && (
-              <span className="movie-card__match">{movie.matchScore}% Phù hợp</span>
-            )}
             {movie.year && <span className="movie-card__year">{movie.year}</span>}
+            {movie.year && (movie.originalTitle || movie.matchScore) && (
+              <span className="movie-card__dot">•</span>
+            )}
+            {movie.originalTitle ? (
+              <span className="movie-card__origin">{movie.originalTitle}</span>
+            ) : movie.matchScore ? (
+              <span className="movie-card__match">{movie.matchScore}% Phù hợp</span>
+            ) : null}
             {movie.remainingTime && (
               <span className="movie-card__remaining">{movie.remainingTime}</span>
             )}

@@ -39,5 +39,5 @@
 .tv-filter-label{font-size:13px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.08em;min-width:80px}
 .tv-filter-chips{display:flex;flex-wrap:wrap;gap:8px}
 .tv-filter-chip{background:#161822;border:1px solid rgba(255,255,255,0.12);color:#d1d5db;border-radius:6px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer}
-.tv-filter-chip.is-active{background:#00c234!important;border-color:#4ade80!important;color:#050608!important;box-shadow:0 0 16px rgba(0,194,52,0.45)!important}
+.tv-filter-chip.is-active{background:#8b5cf6!important;border-color:#a78bfa!important;color:#fff!important;box-shadow:0 0 16px rgba(139,92,246,0.45)!important}
 

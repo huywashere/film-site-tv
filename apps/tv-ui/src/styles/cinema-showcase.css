@@ -11,7 +11,7 @@
   height: 100vh;
   overflow-y: auto;
   overflow-x: hidden;
-  background: #06040e;
+  background: #141414;
   color: #ffffff;
   animation: tv-cinema-fade-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
   scrollbar-width: none;
@@ -58,9 +58,9 @@
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(90deg, #06040e 0%, rgba(6, 4, 14, 0.98) 32%, rgba(6, 4, 14, 0.72) 58%, rgba(6, 4, 14, 0.2) 85%, transparent 100%),
-    linear-gradient(0deg, #06040e 0%, rgba(6, 4, 14, 0.96) 24%, rgba(6, 4, 14, 0.4) 55%, transparent 80%),
-    linear-gradient(180deg, rgba(6, 4, 14, 0.8) 0%, transparent 20%);
+    linear-gradient(90deg, #141414 0%, rgba(20, 20, 20, 0.98) 32%, rgba(20, 20, 20, 0.72) 58%, rgba(20, 20, 20, 0.2) 85%, transparent 100%),
+    linear-gradient(0deg, #141414 0%, rgba(20, 20, 20, 0.96) 24%, rgba(20, 20, 20, 0.4) 55%, transparent 80%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0.8) 0%, transparent 20%);
   pointer-events: none;
 }
 
@@ -871,38 +871,10 @@
 }
 
 /* ==========================================================================
-   4. iQIYI & WeTV ASIAN STREAMING DESIGN SIGNATURES (ROYAL PURPLE THEME)
+   4. FLEXPHIM DESIGN SIGNATURES (WEB PARITY & CINEMATIC POLISH)
    ========================================================================== */
 
-/* iQIYI / WeTV Exclusive Badge on Movie Cards (Royal Neon Purple) */
-.movie-card__badge-exclusive {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 3;
-  padding: 3px 9px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, #ff5b00 0%, #ef4444 100%);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  box-shadow: 0 4px 14px rgba(255, 91, 0, 0.5);
-  text-transform: uppercase;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-/* Card Focus with Clean White Precision Ring */
-.movie-card:focus-visible .movie-card__artwork {
-  border-color: #ffffff !important;
-  transform: translateY(-8px) scale(1.07) !important;
-  box-shadow:
-    0 0 0 3.5px #ffffff,
-    0 24px 50px -10px rgba(0, 0, 0, 0.95),
-    0 0 20px rgba(255, 255, 255, 0.3) !important;
-}
-
-/* Multi-Color Asian Streaming Section Headings */
+/* Multi-Color Cinematic Rails Section Headings */
 .movie-rail h2 {
   display: flex;
   align-items: center;
@@ -915,27 +887,27 @@
   width: 5px;
   height: 22px;
   border-radius: 4px;
-  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+  background: linear-gradient(180deg, #a855f7 0%, #ec4899 100%);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
   flex-shrink: 0;
 }
 
 .movie-rail--top10 h2::before {
-  background: linear-gradient(180deg, #ff5b00 0%, #e11d48 100%);
-  box-shadow: 0 0 14px rgba(255, 91, 0, 0.6);
+  background: linear-gradient(180deg, #ffd400 0%, #ff4f91 100%);
+  box-shadow: 0 0 14px rgba(255, 212, 0, 0.5);
 }
 
 .movie-rail--continue h2::before {
-  background: linear-gradient(180deg, #00c8ff 0%, #2563eb 100%);
-  box-shadow: 0 0 14px rgba(0, 200, 255, 0.6);
+  background: linear-gradient(180deg, #38bdf8 0%, #6366f1 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
 }
 
-/* WeTV Active Top Navigation Indicator (Emerald Underline) */
+/* Floating Navigation Active Pill */
 .nav-button--active {
-  background: rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  box-shadow: inset 0 -2px 0 0 #00e53b !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
 }
 
 .nav-button:focus-visible {
@@ -946,24 +918,24 @@
 }
 
 .nav-button:focus-visible .nav-button__icon {
-  color: #ff5b00 !important;
+  color: #07050e !important;
 }
 
-/* iQIYI Emerald Category Framed Filter Chips */
+/* Category Filter Chips */
 .tv-filter-chip {
   border-radius: var(--radius-btn-sm) !important;
-  background: #161822 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #181920 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
   color: #d1d5db !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .tv-filter-chip.is-active {
-  background: #00c234 !important;
-  border-color: #4ade80 !important;
-  color: #050608 !important;
+  background: #8b5cf6 !important;
+  border-color: #a78bfa !important;
+  color: #ffffff !important;
   font-weight: 800 !important;
-  box-shadow: 0 0 16px rgba(0, 194, 52, 0.45) !important;
+  box-shadow: 0 0 16px rgba(139, 92, 246, 0.45) !important;
 }
 
 .tv-filter-chip:focus-visible {
@@ -973,9 +945,9 @@
   box-shadow: 0 0 0 3px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* WeTV Style Hero Play Button */
+/* Hero Play Button */
 .hero__btn-play svg {
-  color: #ff5b00;
+  color: #000000;
 }
 
 .hero__btn-play:focus-visible {
@@ -984,17 +956,18 @@
 
 /* Detail Hero Play Button */
 .tv-btn-play-hero svg {
-  color: #ff5b00;
+  color: #000000;
 }
 
 .tv-btn-play-hero:focus-visible {
   box-shadow: 0 0 0 4px #ffffff, 0 20px 48px rgba(0, 0, 0, 0.9) !important;
 }
 
-/* WeTV / iQIYI VIP Gold & Orange Ribbon */
+/* FlexPhim Spotlight Ribbon */
 .hero__ribbon-badge {
-  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%) !important;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45) !important;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.35) 0%, rgba(99, 102, 241, 0.35) 100%) !important;
+  border: 1px solid rgba(168, 85, 247, 0.5) !important;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35) !important;
   color: #ffffff !important;
 }
 

@@ -8,11 +8,17 @@ type MovieRailProps = {
 };
 
 export function MovieRail({ section, rowIndex, onSelect }: MovieRailProps) {
+  const isTop10Section =
+    section.variant === "top10" ||
+    section.id === "top-10" ||
+    section.id.toLowerCase().includes("top") ||
+    section.title.toLowerCase().includes("top 10");
+
   const variant =
     section.variant ||
-    (section.id === "top-10"
+    (isTop10Section
       ? "top10"
-      : section.id === "continue-watching"
+      : section.id === "continue-watching" || section.title.toLowerCase().includes("tiếp tục")
         ? "continue"
         : "standard");
 
