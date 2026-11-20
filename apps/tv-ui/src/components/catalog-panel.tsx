@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MovieSummary } from '@netphim/tv-contracts';
-import { ArrowLeft, ArrowsDownUp, CalendarBlank, Funnel, Sparkle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsDownUp, CalendarBlank, Funnel, Sparkle, Trash } from '@phosphor-icons/react';
 import { getSmartCatalog } from '../data/direct-movie-provider';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { MovieCard } from './movie-card';
@@ -55,6 +55,7 @@ export function CatalogPanel({
   initialItems,
   onClose,
   onSelect,
+  onRemove,
 }: {
   kind: string;
   title: string;
@@ -63,6 +64,7 @@ export function CatalogPanel({
   initialItems?: MovieSummary[];
   onClose: () => void;
   onSelect: (movie: MovieSummary) => void;
+  onRemove?: (movieId: string) => void;
 }) {
   useTvOverlayTrap(onClose);
   const [query, setQuery] = useState(initialQuery || '');
@@ -269,13 +271,27 @@ export function CatalogPanel({
 
               <div className="tv-catalog-grid tv-search-grid">
                 {displayedItems.map((movie, index) => (
-                  <MovieCard
-                    key={movie.id}
-                    movie={movie}
-                    focusId={`catalog-${index}`}
-                    focusRow={10 + Math.floor(index / 4)}
-                    onSelect={onSelect}
-                  />
+                  <div key={movie.id} className={`tv-catalog-card-wrap${onRemove ? ' tv-catalog-card-wrap--removable' : ''}`}>
+                    <MovieCard
+                      movie={movie}
+                      focusId={`catalog-${index}`}
+                      focusRow={10 + Math.floor(index / 4)}
+                      onSelect={onSelect}
+                    />
+                    {onRemove && (
+                      <button
+                        type="button"
+                        className="tv-catalog-remove-btn"
+                        data-tv-focusable="true"
+                        data-focus-id={`catalog-remove-${index}`}
+                        data-focus-row={10 + Math.floor(index / 4)}
+                        aria-label={`Xóa ${movie.title}`}
+                        onClick={() => onRemove(movie.id)}
+                      >
+                        <Trash weight="bold" size={16} />
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
 
@@ -419,13 +435,27 @@ export function CatalogPanel({
 
             <div className="tv-catalog-grid">
               {displayedItems.map((movie, index) => (
-                <MovieCard
-                  key={movie.id}
-                  movie={movie}
-                  focusId={`catalog-${index}`}
-                  focusRow={6 + Math.floor(index / 6)}
-                  onSelect={onSelect}
-                />
+                <div key={movie.id} className={`tv-catalog-card-wrap${onRemove ? ' tv-catalog-card-wrap--removable' : ''}`}>
+                  <MovieCard
+                    movie={movie}
+                    focusId={`catalog-${index}`}
+                    focusRow={6 + Math.floor(index / 6)}
+                    onSelect={onSelect}
+                  />
+                  {onRemove && (
+                    <button
+                      type="button"
+                      className="tv-catalog-remove-btn"
+                      data-tv-focusable="true"
+                      data-focus-id={`catalog-remove-${index}`}
+                      data-focus-row={6 + Math.floor(index / 6)}
+                      aria-label={`Xóa ${movie.title}`}
+                      onClick={() => onRemove(movie.id)}
+                    >
+                      <Trash weight="bold" size={16} />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
 

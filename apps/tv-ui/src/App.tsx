@@ -8,6 +8,7 @@ import { TopNavigation } from './components/top-navigation';
 import { MovieDetail } from './components/movie-detail';
 import { CatalogPanel } from './components/catalog-panel';
 import { AccountPanel } from './components/account-panel';
+import { SettingsPanel } from './components/settings-panel';
 import { TvDialog } from './components/tv-dialog';
 import { playbackForServer } from './data/movie-provider';
 import { tvClient, setTvAccessToken } from './data/tv-client';
@@ -17,7 +18,7 @@ import { useHomeFeed } from './hooks/use-home-feed';
 import { useRemoteNavigation } from './hooks/use-remote-navigation';
 import type { TvPlaybackItem } from './types/playback';
 
-type Panel = {title: string; kind: string; search?: boolean; initialQuery?: string; items?: MovieSummary[]};
+type Panel = {title: string; kind: string; search?: boolean; initialQuery?: string; items?: MovieSummary[]; removable?: boolean; removeKind?: 'history' | 'watchlist'};
 export function App() {
   const feed = useHomeFeed();
   const [detail, setDetail] = useState<TvDetail | null>(null);
@@ -25,6 +26,7 @@ export function App() {
   const [episodeIndex, setEpisodeIndex] = useState(0);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [account, setAccount] = useState(false);
+  const [settings, setSettings] = useState(false);
   const [user, setUser] = useState<TvUser | null>(null);
   const [history, setHistory] = useState<TvHistory[]>(() => tvStorage.getLocalHistory());
   const [loading, setLoading] = useState(false);
@@ -33,7 +35,7 @@ export function App() {
   const lastFocus = useRef<string | null>(null);
   const activeDetail = useRef<TvDetail | null>(null);
   const refreshToken = useRef<string | undefined>(undefined);
-  const overlay = Boolean(detail || panel || account || loading);
+  const overlay = Boolean(detail || panel || account || settings || loading);
   useRemoteNavigation(feed.status !== 'loading', overlay ? 'dialog' : playbackItem ? 'player' : 'home');
 
   const syncAccount = useCallback(async () => {
@@ -144,22 +146,26 @@ export function App() {
   }, [user, playbackItem]);
   const action = async (label: string) => {
     rememberFocus();
-    const kinds: Record<string, string> = {'Phim bộ': 'series', 'Phim lẻ': 'single', 'Hoạt hình': 'anime', 'Mới cập nhật': 'latest'};
+    const kinds: Record<string, string> = {'Phim bộ': 'series', 'Phim lẻ': 'single', 'Hoạt hình': 'anime', 'Mới cập nhật': 'latest', 'Vietsub': 'latest'};
     if (label === 'Trang chủ') { setPanel(null); return; }
     if (label === 'Chi tiết' && feed.status === 'ready') { void openMovie(feed.data.hero); return; }
-    if (label === 'Tìm kiếm' || kinds[label]) { setPanel({title: label, kind: kinds[label] || 'latest', search: label === 'Tìm kiếm'}); return; }
+    if (label === 'Tìm kiếm' || kinds[label]) {
+      setPanel({title: label, kind: kinds[label] || 'latest', search: label === 'Tìm kiếm', initialQuery: label === 'Vietsub' ? 'vietsub' : undefined});
+      return;
+    }
     if (label === 'Tài khoản' || label === 'Thiết bị') { setAccount(true); return; }
+    if (label === 'Cài đặt') { setSettings(true); return; }
     setLoading(true);
     try {
       if (label === 'Xem sau') {
         const entries = user ? await tvClient.getWatchlist().catch(() => tvStorage.getLocalWatchlist()) : tvStorage.getLocalWatchlist();
         const items: MovieSummary[] = entries.flatMap(entry => entry.movie ? [{id: entry.movieId, slug: entry.movieId, title: entry.movie.title, poster: {src: entry.movie.posterUrl || entry.movie.thumbUrl || '', alt: entry.movie.title}}] : []);
-        setPanel({title: 'Xem sau', kind: 'latest', items});
+        setPanel({title: 'Xem sau', kind: 'latest', items, removable: true, removeKind: 'watchlist'});
       } else {
         const entries = user ? await tvClient.getHistory().catch(() => tvStorage.getLocalHistory()) : tvStorage.getLocalHistory();
         setHistory(entries);
         const items: MovieSummary[] = entries.filter((entry, index) => entries.findIndex(other => other.movieId === entry.movieId) === index).map(entry => ({id: entry.movieId, slug: entry.movieId, title: entry.movieTitle, poster: {src: entry.movieThumb || '', alt: entry.movieTitle}, progressPercent: entry.duration > 0 ? Math.min(100, entry.progress / entry.duration * 100) : 0}));
-        setPanel({title: 'Lịch sử xem', kind: 'latest', items});
+        setPanel({title: 'Lịch sử xem', kind: 'latest', items, removable: true, removeKind: 'history'});
       }
     } catch { setMessage('Không tải được thư viện của bạn'); } finally { setLoading(false); }
   };
@@ -177,7 +183,16 @@ export function App() {
       </main>
     </div>
     {playbackItem && <div inert={overlay}><TvPlayer key={`${playbackItem.id}:${playbackItem.serverId}:${episodeIndex}`} item={playbackItem} initialEpisodeIndex={episodeIndex} onClose={closePlayback} onSources={() => { if (activeDetail.current) setDetail(activeDetail.current); }} onProgress={saveProgress} /></div>}
-    {panel && !loading && <CatalogPanel key={panel.title} {...panel} initialItems={panel.items} onClose={() => { setPanel(null); restoreFocus(); }} onSelect={movie => void openMovie(movie)} />}
+    {panel && !loading && <CatalogPanel key={panel.title} {...panel} initialItems={panel.items} onClose={() => { setPanel(null); restoreFocus(); }} onSelect={movie => void openMovie(movie)} onRemove={panel.removable ? (movieId) => {
+      if (panel.removeKind === 'watchlist') {
+        tvStorage.removeLocalWatchlist(movieId);
+        if (user) void tvClient.removeWatchlist?.(movieId).catch(() => {});
+      } else {
+        tvStorage.removeLocalHistory(movieId);
+      }
+      setPanel(prev => prev ? { ...prev, items: (prev.items || []).filter(m => m.id !== movieId) } : null);
+      setMessage('Đã xóa khỏi danh sách');
+    } : undefined} />}
     {detail && !loading && (
       <MovieDetail
         movie={detail}
@@ -207,6 +222,7 @@ export function App() {
       tvStorage.clearTokens();
       void tvClient.logout().then(() => { setTvAccessToken(); refreshToken.current = undefined; setUser(null); setHistory(tvStorage.getLocalHistory()); setAccount(false); setMessage('Đã đăng xuất TV'); }).catch(() => setMessage('Chưa đăng xuất được. Hãy thử lại.'));
     }} />}
+    {settings && <SettingsPanel onClose={() => { setSettings(false); restoreFocus(); }} />}
     {loading && <TvDialog title="Đang tải phim" onClose={() => { requestRef.current?.abort(); setLoading(false); restoreFocus(); }}><p role="status">Đang lấy dữ liệu và các nguồn phát...</p></TvDialog>}
     {message && <div className="tv-toast" role="status">{message}</div>}
     {feed.source === 'demo' && <div className="demo-notice">Dữ liệu giao diện mẫu • Chưa kết nối dịch vụ phim</div>}

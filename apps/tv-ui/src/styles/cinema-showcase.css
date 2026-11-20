@@ -1162,3 +1162,282 @@
 
 
 
+
+/* ==========================================================================
+   SETTINGS PANEL — Apple TV+ Frosted Glass Design
+   ========================================================================== */
+.tv-settings-showcase {
+  display: flex;
+  flex-direction: column;
+}
+
+.tv-settings-ambient {
+  position: fixed;
+  top: 10%;
+  left: 20%;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, transparent 70%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tv-settings-container {
+  position: relative;
+  z-index: 2;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 60px var(--page-gutter, 72px) 80px;
+}
+
+.tv-settings-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.tv-settings-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: 1;
+}
+
+.tv-settings-gear-icon {
+  color: #8b5cf6;
+}
+
+.tv-settings-title {
+  font-size: 36px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.tv-settings-subtitle {
+  font-size: 14px;
+  color: #8b90a0;
+  margin: 4px 0 0;
+}
+
+.tv-settings-saved-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: rgba(70, 211, 105, 0.15);
+  border: 1px solid rgba(70, 211, 105, 0.4);
+  border-radius: 20px;
+  color: #46d369;
+  font-size: 14px;
+  font-weight: 700;
+  animation: tv-cinema-fade-in 0.2s ease;
+}
+
+.tv-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.tv-settings-section {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.tv-settings-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  color: #c8ccd8;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.tv-settings-section-body {
+  padding: 8px 0;
+}
+
+.tv-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tv-settings-row:last-child {
+  border-bottom: none;
+}
+
+.tv-settings-row-label {
+  flex: 1;
+}
+
+.tv-settings-row-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+.tv-settings-row-desc {
+  display: block;
+  font-size: 13px;
+  color: #8b90a0;
+  line-height: 1.5;
+}
+
+/* Chip option buttons */
+.tv-settings-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tv-settings-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #161822;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #d1d5db;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.tv-settings-chip:focus,
+.tv-settings-chip:focus-visible {
+  background: #fff !important;
+  color: #000 !important;
+  outline: none;
+  transform: scale(1.06);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.8);
+}
+
+.tv-settings-chip.is-active {
+  background: rgba(139, 92, 246, 0.25);
+  border-color: #8b5cf6;
+  color: #c4b5fd;
+}
+
+/* Toggle switch */
+.tv-settings-toggle {
+  position: relative;
+  width: 56px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.tv-settings-toggle.is-on {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+}
+
+.tv-settings-toggle-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s cubic-bezier(0.19, 1, 0.22, 1);
+  pointer-events: none;
+}
+
+.tv-settings-toggle.is-on .tv-settings-toggle-knob {
+  transform: translateX(26px);
+}
+
+.tv-settings-toggle:focus,
+.tv-settings-toggle:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* App info rows */
+.tv-settings-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tv-settings-info-row:last-child {
+  border-bottom: none;
+}
+
+.tv-settings-info-label {
+  font-size: 14px;
+  color: #8b90a0;
+}
+
+.tv-settings-info-value {
+  font-size: 14px;
+  color: #c8ccd8;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   CATALOG PANEL — Remove button (Xóa) overlay
+   ========================================================================== */
+.tv-catalog-card-wrap {
+  position: relative;
+}
+
+.tv-catalog-remove-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: rgba(220, 38, 38, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.19, 1, 0.22, 1);
+  backdrop-filter: blur(4px);
+}
+
+.tv-catalog-card-wrap:hover .tv-catalog-remove-btn,
+.tv-catalog-card-wrap:focus-within .tv-catalog-remove-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tv-catalog-remove-btn:focus,
+.tv-catalog-remove-btn:focus-visible {
+  opacity: 1;
+  transform: scale(1.15);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  background: rgba(220, 38, 38, 1);
+}

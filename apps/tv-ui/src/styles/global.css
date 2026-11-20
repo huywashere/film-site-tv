@@ -606,6 +606,13 @@ button:focus {
   font-weight: 700;
 }
 
+.movie-card__rating {
+  color: #f5a623;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
 .movie-card__year,
 .movie-card__remaining {
   color: var(--color-text-muted);
@@ -656,10 +663,19 @@ button:focus {
   font-weight: 900;
   line-height: 0.76;
   letter-spacing: -0.08em;
-  color: #0c0e14;
-  -webkit-text-stroke: 3.5px #6b7280;
-  text-shadow: 0 6px 20px rgba(0, 0, 0, 0.95);
-  transition: transform 200ms var(--ease-spring);
+  /* Metallic gradient effect — Netflix Top 10 style */
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(200, 200, 220, 0.75) 35%,
+    rgba(100, 110, 130, 0.55) 70%,
+    rgba(30, 35, 50, 0.4) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.9));
+  transition: transform 200ms var(--ease-spring), filter 200ms ease;
 }
 
 .movie-card--top10 .movie-card__artwork-wrapper {
@@ -886,6 +902,36 @@ button:focus {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   LITE MODE — Disable heavy GPU effects for 1GB RAM TV devices
+   ========================================================================== */
+body.tv-lite-mode * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.tv-lite-mode .tv-detail-ambient-glow,
+body.tv-lite-mode .tv-catalog-ambient-glow,
+body.tv-lite-mode .tv-settings-ambient {
+  display: none !important;
+}
+
+body.tv-lite-mode .movie-card__sheen {
+  display: none !important;
+}
+
+body.tv-lite-mode .movie-card:focus-visible .movie-card__artwork {
+  transform: translateY(-4px) scale(1.03);
+  transition-duration: 100ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.tv-lite-mode * {
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }

@@ -1,5 +1,9 @@
 import {
+  BookmarkSimple,
+  ClockCounterClockwise,
+  FilmSlate,
   FilmStrip,
+  Gear,
   House,
   MagnifyingGlass,
   Sparkle,
@@ -13,8 +17,9 @@ const navigationItems = [
   { label: "Phim bộ", icon: TelevisionSimple },
   { label: "Phim lẻ", icon: FilmStrip },
   { label: "Hoạt hình", icon: Sparkle },
-  { label: "Xem sau", icon: FilmStrip },
-  { label: "Lịch sử", icon: FilmStrip },
+  { label: "Vietsub", icon: FilmSlate },
+  { label: "Xem sau", icon: BookmarkSimple },
+  { label: "Lịch sử", icon: ClockCounterClockwise },
 ];
 
 type TopNavigationProps = {
@@ -68,6 +73,17 @@ export function TopNavigation({ onAction }: TopNavigationProps) {
           onClick={() => onAction("Tìm kiếm")}
         >
           <MagnifyingGlass weight="bold" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Cài đặt"
+          data-tv-focusable="true"
+          data-focus-id="nav-settings"
+          data-focus-row="0"
+          onClick={() => onAction("Cài đặt")}
+        >
+          <Gear weight="bold" aria-hidden="true" />
         </button>
         <button
           type="button"

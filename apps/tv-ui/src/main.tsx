@@ -10,6 +10,11 @@ import "./styles/global.css";
 import "./styles/player.css";
 import "./styles/web-parity.css";
 import "./styles/cinema-showcase.css";
+import { tvStorage } from "./data/tv-storage";
+
+// Apply persisted Lite Mode on startup (before first paint)
+const { liteMode } = tvStorage.getSettings();
+if (liteMode) document.body.classList.add('tv-lite-mode');
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

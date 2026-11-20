@@ -117,6 +117,9 @@ export function MovieCard({
         <span className="movie-card__info">
           <span className="movie-card__title">{movie.title}</span>
           <span className="movie-card__meta">
+            {movie.rating && (
+              <span className="movie-card__rating">★ {movie.rating.toFixed(1)}</span>
+            )}
             {movie.matchScore && (
               <span className="movie-card__match">{movie.matchScore}% Phù hợp</span>
             )}

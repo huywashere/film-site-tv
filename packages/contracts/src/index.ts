@@ -17,6 +17,7 @@ export type MovieSummary = {
   backdrop?: ImageAsset;
   rank?: number;
   matchScore?: number;
+  rating?: number; // TMDB vote_average (0-10)
 };
 
 export type HeroFeature = MovieSummary & {

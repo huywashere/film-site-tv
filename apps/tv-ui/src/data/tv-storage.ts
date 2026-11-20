@@ -83,6 +83,15 @@ export const tvStorage = {
       // ignore
     }
   },
+  removeLocalHistory(movieId: string) {
+    try {
+      const current = this.getLocalHistory();
+      const updated = current.filter((item) => item.movieId !== movieId);
+      localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+  },
 
   // Local Watchlist
   getLocalWatchlist(): TvWatchlistEntry[] {
