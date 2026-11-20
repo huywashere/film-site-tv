@@ -902,23 +902,39 @@
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
 }
 
-/* Floating Navigation Active Pill */
-.nav-button--active {
-  background: rgba(255, 255, 255, 0.16) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
+.movie-rail--split h2::before {
+  background: linear-gradient(180deg, #f472b6 0%, #a855f7 100%);
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.5);
 }
 
-.nav-button:focus-visible {
+.movie-rail--landscape h2::before {
+  background: linear-gradient(180deg, #38bdf8 0%, #818cf8 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+}
+
+/* Floating Navigation Active Pill */
+.nav-button--active {
   background: #ffffff !important;
-  color: #07050e !important;
+  color: #000000 !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+.nav-button--active .nav-button__icon {
+  color: #000000 !important;
+}
+
+.nav-button:focus-visible,
+.nav-button--active:focus-visible {
+  background: #ffffff !important;
+  color: #000000 !important;
   transform: scale(1.06);
   box-shadow: 0 0 0 3px #ffffff, 0 12px 28px rgba(0, 0, 0, 0.75) !important;
 }
 
-.nav-button:focus-visible .nav-button__icon {
-  color: #07050e !important;
+.nav-button:focus-visible .nav-button__icon,
+.nav-button--active:focus-visible .nav-button__icon {
+  color: #000000 !important;
 }
 
 /* Category Filter Chips */

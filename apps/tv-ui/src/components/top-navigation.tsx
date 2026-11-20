@@ -24,9 +24,10 @@ const navigationItems = [
 
 type TopNavigationProps = {
   onAction: (label: string) => void;
+  activeTab?: string;
 };
 
-export function TopNavigation({ onAction }: TopNavigationProps) {
+export function TopNavigation({ onAction, activeTab = "Trang chủ" }: TopNavigationProps) {
   return (
     <header className="topbar">
       <div className="topbar__left">
@@ -37,7 +38,7 @@ export function TopNavigation({ onAction }: TopNavigationProps) {
         <div className="topbar__capsule">
           {navigationItems.map((item, index) => {
             const Icon = item.icon;
-            const isActive = index === 0;
+            const isActive = activeTab ? item.label === activeTab : index === 0;
             return (
               <button
                 key={item.label}
@@ -55,7 +56,6 @@ export function TopNavigation({ onAction }: TopNavigationProps) {
                   aria-hidden="true"
                 />
                 <span className="nav-button__label">{item.label}</span>
-                {isActive && <span className="nav-button__indicator" aria-hidden="true" />}
               </button>
             );
           })}

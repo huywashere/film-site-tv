@@ -1,5 +1,6 @@
 import type { HomeSection, MovieSummary } from "@netphim/tv-contracts";
 import { MovieCard } from "./movie-card";
+import { resolveRailVariant, resolveTop10Rank } from "./movie-rail-helpers";
 
 type MovieRailProps = {
   section: HomeSection;
@@ -8,41 +9,36 @@ type MovieRailProps = {
 };
 
 export function MovieRail({ section, rowIndex, onSelect }: MovieRailProps) {
-  const isTop10Section =
-    section.variant === "top10" ||
-    section.id === "top-10" ||
-    section.id.toLowerCase().includes("top") ||
-    section.title.toLowerCase().includes("top 10");
-
-  const variant =
-    section.variant ||
-    (isTop10Section
-      ? "top10"
-      : section.id === "continue-watching" || section.title.toLowerCase().includes("tiếp tục")
-        ? "continue"
-        : "standard");
+  const variant = resolveRailVariant(section);
 
   return (
     <section
       className={`movie-rail movie-rail--${variant}`}
       aria-labelledby={`section-${section.id}`}
+      data-rail-variant={variant}
+      data-section-id={section.id}
+      role="region"
     >
       <div className="movie-rail__header">
         <h2 id={`section-${section.id}`}>{section.title}</h2>
         {section.subtitle && <p className="movie-rail__subtitle">{section.subtitle}</p>}
       </div>
-      <div className="movie-rail__track">
-        {section.items.map((movie, columnIndex) => (
-          <MovieCard
-            key={movie.id}
-            movie={movie}
-            variant={variant}
-            rank={variant === "top10" ? (movie.rank ?? columnIndex + 1) : undefined}
-            focusId={`rail-${rowIndex}-${columnIndex}`}
-            focusRow={rowIndex + 2}
-            onSelect={onSelect}
-          />
-        ))}
+      <div className="movie-rail__track" role="list">
+        {section.items.map((movie, columnIndex) => {
+          const rank = resolveTop10Rank(variant, columnIndex, movie.rank);
+
+          return (
+            <MovieCard
+              key={movie.id}
+              movie={movie}
+              variant={variant}
+              rank={rank}
+              focusId={`rail-${rowIndex}-${columnIndex}`}
+              focusRow={rowIndex + 2}
+              onSelect={onSelect}
+            />
+          );
+        })}
       </div>
     </section>
   );

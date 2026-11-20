@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PersonCredit, TvDetail, MovieSummary } from '../src/index';
+import type { PersonCredit, TvDetail, MovieSummary, HomeSection, HomeSectionVariant } from '../src/index';
 
 describe('Contracts - PersonCredit and TvDetail', () => {
   it('creates valid PersonCredit objects for actor and director', () => {
@@ -70,5 +70,50 @@ describe('Contracts - PersonCredit and TvDetail', () => {
     expect(detail.relatedMovies).toHaveLength(1);
     expect(detail.directors).toContain('Christopher Nolan');
     expect(detail.actors).toContain('Cillian Murphy');
+  });
+});
+
+describe('Contracts - Milestone 1 Extensions (HomeSection & MovieSummary)', () => {
+  it('supports MovieSummary with newly added optional metadata (logo, genres, durationLabel, contentRating, badges, country)', () => {
+    const movie: MovieSummary = {
+      id: 'movie-cno-01',
+      slug: 'the-legendaries',
+      title: 'The Legendaries',
+      originalTitle: 'Les Légendaires',
+      year: 2026,
+      quality: '4K UHD',
+      poster: { src: 'https://phimimg.com/legendaries-poster.webp', alt: 'The Legendaries Poster' },
+      backdrop: { src: 'https://phimimg.com/legendaries-backdrop.webp', alt: 'The Legendaries Backdrop' },
+      logo: { src: 'https://phimimg.com/legendaries-logo.png', alt: 'The Legendaries Logo' },
+      genres: ['Animation', 'Action', 'Adventure'],
+      durationLabel: '1 giờ 45 phút',
+      contentRating: 'T13',
+      badges: ['DOLBY VISION', 'ATMOS', '5.1'],
+      country: 'Âu Mỹ',
+      rating: 8.4,
+      matchScore: 98,
+      rank: 1,
+    };
+
+    expect(movie.logo?.src).toBe('https://phimimg.com/legendaries-logo.png');
+    expect(movie.genres).toContain('Animation');
+    expect(movie.durationLabel).toBe('1 giờ 45 phút');
+    expect(movie.contentRating).toBe('T13');
+    expect(movie.badges).toEqual(['DOLBY VISION', 'ATMOS', '5.1']);
+    expect(movie.country).toBe('Âu Mỹ');
+  });
+
+  it('supports HomeSection with split variant and all standard variants', () => {
+    const variants: HomeSectionVariant[] = ['standard', 'top10', 'landscape', 'continue', 'split'];
+
+    variants.forEach((v) => {
+      const section: HomeSection = {
+        id: `section-${v}`,
+        title: `Section ${v}`,
+        variant: v,
+        items: [],
+      };
+      expect(section.variant).toBe(v);
+    });
   });
 });

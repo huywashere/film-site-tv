@@ -6,8 +6,8 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Deep Cinematic Pure Black Canvas (FlexPhim Web Standard) */
-  --color-canvas: #141414;
+  /* Deep Cinematic Pure Black Canvas (Cno.to Cinema OLED Standard) */
+  --color-canvas: #000000;
   --color-surface: #181920;
   --color-surface-raised: #22242e;
   --color-text: #ffffff;
@@ -15,6 +15,12 @@
   --color-text-muted: #8b90a0;
   --color-border: rgba(255, 255, 255, 0.1);
   --color-border-subtle: rgba(255, 255, 255, 0.05);
+
+  /* Cno.to (Sky) Cinema Palette */
+  --color-cno-card: #1c1c1e;
+  --color-cno-surface: #0a0a0c;
+  --color-cno-accent: #38bdf8;
+  --color-cno-spotlight-pink: #f472b6;
 
   /* Rich & Vibrant Brand Accents (FlexPhim Signature Violet & Accents) */
   --color-accent: #a855f7;
@@ -34,10 +40,37 @@
   --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   --glass-blur: blur(28px) saturate(180%);
 
+  /* Apple TV+ & Cno.to Frosted Glass Tokens */
+  --glass-cno-pill-bg: rgba(20, 20, 22, 0.75);
+  --glass-cno-pill-border: rgba(255, 255, 255, 0.12);
+  --glass-cno-pill-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+  --glass-cno-blur: blur(28px) saturate(180%);
+  --glass-cno-meta-bg: rgba(255, 255, 255, 0.06);
+  --glass-cno-meta-border: rgba(255, 255, 255, 0.12);
+  --glass-cno-meta-blur: blur(24px) saturate(190%);
+
   /* Pure White Crisp Focus Elevation */
   --focus-ring: #ffffff;
   --focus-glow: 0 0 0 3px #ffffff, 0 16px 36px rgba(0, 0, 0, 0.85);
   --focus-card-glow: 0 0 0 3px #ffffff, 0 20px 48px rgba(0, 0, 0, 0.9);
+
+  /* Cno.to TV Remote Focus Elevation */
+  --focus-cno-card-glow: 0 0 0 3.5px #ffffff, 0 24px 48px rgba(0, 0, 0, 0.95);
+  --focus-cno-scale: scale(1.08);
+
+  /* Cno.to Top 10 Solid Bold Numerals */
+  --top10-cno-numeral-size: clamp(36px, 3.2vw, 44px);
+  --top10-cno-numeral-weight: 900;
+  --top10-cno-numeral-color: #ffffff;
+  --top10-cno-numeral-shadow: 0 4px 12px rgba(0, 0, 0, 0.9);
+
+  /* Cno.to Hero Carousel Indicators */
+  --hero-cno-dot-width: 8px;
+  --hero-cno-dot-height: 4px;
+  --hero-cno-dot-active-width: 32px;
+  --hero-cno-dot-radius: 9999px;
+  --hero-cno-dot-bg: rgba(255, 255, 255, 0.3);
+  --hero-cno-dot-active-bg: #ffffff;
 
   /* Geometry & Rhythm - FlexPhim Standard */
   --radius-card: 10px;
@@ -49,6 +82,17 @@
   --radius-pill: 9999px;
   --topbar-height: 80px;
   --page-gutter: clamp(48px, 4.5vw, 88px);
+
+  /* Cno.to Geometry & Radii */
+  --radius-cno-pill: 15px;
+  --radius-cno-pill-inner: 11px;
+  --radius-cno-card: 14px;
+  --radius-cno-poster-inner: 8px;
+
+  /* Cno.to Rail Track Dimensions */
+  --rail-cno-landscape-width: clamp(280px, 22vw, 380px);
+  --rail-cno-split-width: clamp(280px, 22vw, 380px);
+  --rail-cno-track-padding: 24px var(--page-gutter) 36px;
 
   /* Spring Physics Easing */
   --ease-tv: cubic-bezier(0.16, 1, 0.3, 1);

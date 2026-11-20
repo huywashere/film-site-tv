@@ -18,6 +18,12 @@ export type MovieSummary = {
   rank?: number;
   matchScore?: number;
   rating?: number; // TMDB vote_average (0-10)
+  logo?: ImageAsset;
+  genres?: string[];
+  durationLabel?: string;
+  contentRating?: string;
+  badges?: string[];
+  country?: string;
 };
 
 export type HeroFeature = MovieSummary & {
@@ -26,11 +32,13 @@ export type HeroFeature = MovieSummary & {
   genres: string[];
 };
 
+export type HomeSectionVariant = "standard" | "top10" | "landscape" | "continue" | "split";
+
 export type HomeSection = {
   id: string;
   title: string;
   subtitle?: string;
-  variant?: "standard" | "top10" | "landscape" | "continue";
+  variant?: HomeSectionVariant;
   items: MovieSummary[];
 };
 

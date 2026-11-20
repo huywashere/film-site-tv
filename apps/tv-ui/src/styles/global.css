@@ -90,12 +90,12 @@ button:focus {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  background: rgba(20, 20, 20, 0.78);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  background: var(--glass-cno-pill-bg);
+  backdrop-filter: var(--glass-cno-blur);
+  -webkit-backdrop-filter: var(--glass-cno-blur);
+  border: 1px solid var(--glass-cno-pill-border);
+  border-radius: var(--radius-cno-pill);
+  box-shadow: var(--glass-cno-pill-shadow);
 }
 
 .brand {
@@ -162,7 +162,7 @@ button:focus {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 9999px;
+  border-radius: var(--radius-cno-pill-inner);
   background: transparent;
   color: #9ca3af;
   font-size: 14px;
@@ -176,24 +176,30 @@ button:focus {
 }
 
 .nav-button--active {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
   font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
-.nav-button:focus-visible {
+.nav-button--active .nav-button__icon {
+  color: #000000;
+}
+
+.nav-button:focus-visible,
+.nav-button--active:focus-visible {
   background: #ffffff !important;
-  color: #07080b !important;
+  color: #000000 !important;
   border-color: #ffffff !important;
-  border-radius: 9999px;
+  border-radius: var(--radius-cno-pill-inner);
   transform: scale(1.06);
-  box-shadow: 0 0 24px rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.75);
 }
 
-.nav-button:focus-visible .nav-button__icon {
-  color: #07080b !important;
+.nav-button:focus-visible .nav-button__icon,
+.nav-button--active:focus-visible .nav-button__icon {
+  color: #000000 !important;
 }
 
 /* FlexPhim Frosted Glass Circular Icon Button */
@@ -224,6 +230,31 @@ button:focus {
   border-radius: 50%;
   transform: scale(1.12);
   box-shadow: 0 0 24px rgba(255, 255, 255, 0.75);
+}
+
+/* ==========================================================================
+   Cno.to Apple TV+ Design Utilities & Frosted Glass Classes
+   ========================================================================== */
+.cno-glass {
+  background: var(--glass-cno-meta-bg);
+  backdrop-filter: var(--glass-cno-meta-blur);
+  -webkit-backdrop-filter: var(--glass-cno-meta-blur);
+  border: 1px solid var(--glass-cno-meta-border);
+}
+
+.cno-glass-pill {
+  background: var(--glass-cno-pill-bg);
+  backdrop-filter: var(--glass-cno-blur);
+  -webkit-backdrop-filter: var(--glass-cno-blur);
+  border: 1px solid var(--glass-cno-pill-border);
+  box-shadow: var(--glass-cno-pill-shadow);
+}
+
+.tv-focus-active {
+  transform: var(--focus-cno-scale);
+  border-color: #ffffff !important;
+  box-shadow: var(--focus-cno-card-glow);
+  z-index: 30;
 }
 
 /* Netflix & Apple TV Spotlight Hero */
@@ -384,6 +415,100 @@ button:focus {
   color: #6b7280;
 }
 
+/* Cno.to Frosted Glass Meta Pills */
+.hero__meta-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.hero__meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 9999px;
+  background: var(--glass-cno-meta-bg);
+  backdrop-filter: var(--glass-cno-meta-blur);
+  -webkit-backdrop-filter: var(--glass-cno-meta-blur);
+  border: 1px solid var(--glass-cno-meta-border);
+  color: #e5e7eb;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.hero__meta-pill--rating {
+  color: #fde047;
+  font-weight: 800;
+  border-color: rgba(253, 224, 71, 0.3);
+  background: rgba(253, 224, 71, 0.08);
+}
+
+.hero__meta-pill--match {
+  color: var(--color-score-green);
+  font-weight: 800;
+  border-color: rgba(70, 211, 105, 0.25);
+  background: rgba(70, 211, 105, 0.08);
+  text-shadow: 0 0 14px rgba(70, 211, 105, 0.45);
+}
+
+.hero__meta-pill--year,
+.hero__meta-pill--duration {
+  color: #f3f4f6;
+}
+
+.hero__meta-pill--tech {
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hero__meta-pill--age {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 11px;
+}
+
+.hero__meta-pill--genre {
+  color: #c4b5fd;
+  background: rgba(168, 85, 247, 0.1);
+  border-color: rgba(168, 85, 247, 0.25);
+  font-size: 12px;
+}
+
+/* Cno.to 8-Item Carousel Indicator Dots */
+.hero__carousel-indicators {
+  position: absolute;
+  bottom: 28px;
+  left: var(--page-gutter);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hero__carousel-dot {
+  width: var(--hero-cno-dot-width, 8px);
+  height: var(--hero-cno-dot-height, 4px);
+  border-radius: var(--hero-cno-dot-radius, 9999px);
+  background: var(--hero-cno-dot-bg, rgba(255, 255, 255, 0.3));
+  transition: width 250ms var(--ease-spring), background-color 200ms ease;
+}
+
+.hero__carousel-dot--active {
+  width: var(--hero-cno-dot-active-width, 32px);
+  background: var(--hero-cno-dot-active-bg, #ffffff);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+}
+
 .hero__description {
   max-width: 54ch;
   margin: 16px 0 0;
@@ -477,6 +602,7 @@ button:focus {
 
 .movie-rail {
   min-width: 0;
+  scroll-margin-top: calc(var(--topbar-height) + 24px);
 }
 
 .movie-rail__header {
@@ -505,7 +631,9 @@ button:focus {
   grid-auto-flow: column;
   gap: clamp(16px, 1.25vw, 24px);
   overflow-x: auto;
-  padding: 16px var(--page-gutter) 28px;
+  padding: var(--rail-cno-track-padding, 24px var(--page-gutter) 36px);
+  scroll-padding-left: var(--page-gutter);
+  scroll-padding-right: var(--page-gutter);
   scrollbar-width: none;
 }
 
@@ -523,6 +651,10 @@ button:focus {
   text-align: left;
   cursor: pointer;
   outline: none;
+}
+
+.movie-card:focus-visible {
+  z-index: 10;
 }
 
 .movie-card__artwork-wrapper {
@@ -590,6 +722,48 @@ button:focus {
   letter-spacing: 0.04em;
 }
 
+.movie-card__badge-top-left {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 2;
+}
+
+.movie-card__badge-bottom-left {
+  position: absolute;
+  bottom: 9px;
+  left: 9px;
+  z-index: 2;
+}
+
+.movie-card__badge-imdb {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 6px;
+  border-radius: 4px;
+  background: var(--color-vip-gold, #f5c518);
+  color: #000000;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.movie-card__badge-sub {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 6px;
+  border-radius: 4px;
+  background: rgba(10, 10, 14, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .movie-card__info {
   display: block;
   margin-top: 10px;
@@ -636,7 +810,7 @@ button:focus {
 /* Apple TV Parallax Focus State */
 .movie-card:focus-visible .movie-card__artwork {
   border-color: #ffffff;
-  transform: translateY(-8px) scale(1.06);
+  transform: translateY(-8px) scale(1.08);
   box-shadow:
     0 0 0 3.5px #ffffff,
     0 26px 52px -12px rgba(0, 0, 0, 0.95),
@@ -648,77 +822,296 @@ button:focus {
   text-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
 }
 
-/* Netflix & WeTV Iconic Top 10 Styled Metallic 3D Numerals */
+/* Cno.to Top 10 Rail Track */
 .movie-rail--top10 .movie-rail__track {
-  grid-auto-columns: clamp(230px, 17.5vw, 300px);
+  grid-auto-columns: var(--rail-cno-landscape-width);
+  padding: var(--rail-cno-track-padding);
 }
 
+/* Cno.to Top 10 Ranked Card (.movie-card--top10) */
 .movie-card--top10 {
-  display: flex !important;
-  align-items: flex-start;
   position: relative;
-  overflow: visible;
+  display: block;
 }
 
-.movie-card__rank {
-  position: relative;
-  z-index: 1;
-  width: 42%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  margin-right: -10px;
-  margin-top: 36px;
-  user-select: none;
+.movie-card--top10 .movie-card__artwork {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-cno-card, 14px);
+}
+
+.movie-card__vignette--top10 {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
   pointer-events: none;
 }
 
-.movie-card__rank-number {
-  font-size: clamp(96px, 8vw, 140px);
-  font-weight: 900;
-  line-height: 0.76;
-  letter-spacing: -0.06em;
-  color: transparent;
-  -webkit-text-stroke: 3px #4b5563;
-  transition: transform 200ms var(--ease-spring), -webkit-text-stroke 200ms ease;
+.movie-card__top10-overlay {
+  position: absolute;
+  inset: auto 12px 10px 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.movie-card__top10-numeral {
+  flex-shrink: 0;
+  font-size: var(--top10-cno-numeral-size, clamp(36px, 3.2vw, 44px));
+  font-weight: var(--top10-cno-numeral-weight, 900);
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  color: var(--top10-cno-numeral-color, #ffffff);
+  filter: drop-shadow(var(--top10-cno-numeral-shadow, 0 4px 12px rgba(0, 0, 0, 0.9)));
   user-select: none;
 }
 
-.movie-card__rank-number[data-rank="1"] {
-  -webkit-text-stroke: 4px #ffd400;
-  filter: drop-shadow(0 0 16px rgba(255, 212, 0, 0.45));
+.movie-card__top10-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.movie-card__rank-number[data-rank="2"] {
-  -webkit-text-stroke: 4px #ff4f91;
-  filter: drop-shadow(0 0 16px rgba(255, 79, 145, 0.45));
+.movie-card__top10-title {
+  display: block;
+  font-size: clamp(13px, 1.05vw, 16px);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
 
-.movie-card__rank-number[data-rank="3"] {
-  -webkit-text-stroke: 4px #22d3ee;
-  filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.45));
-}
-
-.movie-card--top10 .movie-card__artwork-wrapper {
-  position: relative;
-  z-index: 2;
-  width: 56%;
-  flex-shrink: 0;
-}
-
-.movie-card--top10:focus-visible .movie-card__rank-number {
-  -webkit-text-stroke: 4px #ffffff !important;
-  transform: scale(1.08) translateY(-4px);
-  filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.75)) !important;
+.movie-card__top10-meta {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
 /* Continue Watching Landscape 16:9 Cards */
 .movie-rail--continue .movie-rail__track {
-  grid-auto-columns: clamp(260px, 19.5vw, 360px);
+  grid-auto-columns: var(--rail-cno-landscape-width);
+  padding: var(--rail-cno-track-padding);
+}
+
+/* Cno.to Landscape & Split Lockup Rails */
+.movie-rail--landscape .movie-rail__track,
+.movie-rail--split .movie-rail__track {
+  grid-auto-columns: var(--rail-cno-landscape-width);
+  padding: var(--rail-cno-track-padding);
+}
+
+/* Cno.to 16:9 Landscape Full-Bleed Card */
+.movie-card--landscape {
+  position: relative;
+  display: block;
 }
 
 .movie-card--landscape .movie-card__artwork {
   aspect-ratio: 16 / 9;
+  border-radius: var(--radius-cno-card, 14px);
+}
+
+.movie-card__vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 50%, transparent 100%);
+  pointer-events: none;
+}
+
+.movie-card__landscape-overlay {
+  position: absolute;
+  inset: auto 12px 10px 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.movie-card__landscape-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.movie-card__landscape-title {
+  display: block;
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.movie-card__landscape-meta {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.movie-card__landscape-badge {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Cno.to 16:9 Split Lockup Card */
+.movie-card--split {
+  position: relative;
+  display: flex !important;
+  flex-direction: row;
+  align-items: stretch;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: var(--color-cno-card, #1c1c1e);
+  border-radius: var(--radius-cno-card, 14px);
+  border: 3px solid transparent;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+  transition: transform 220ms var(--ease-spring), border-color 220ms var(--ease-spring), box-shadow 220ms var(--ease-spring);
+}
+
+.movie-card__split-poster {
+  position: relative;
+  width: 40%;
+  height: 100%;
+  padding: 10px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.movie-card__split-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-cno-poster-inner, 8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  display: block;
+}
+
+.movie-card__split-info {
+  width: 60%;
+  padding: 12px 14px 12px 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  text-align: left;
+}
+
+.movie-card__split-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-cno-spotlight-pink, #f472b6);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.movie-card__split-title {
+  font-size: clamp(14px, 1.1vw, 17px);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.movie-card__split-genres {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted, #8b90a0);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.movie-card__split-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-secondary, #c8ccd8);
+}
+
+.movie-card__split-meta .movie-card__badge-imdb {
+  background: var(--color-vip-gold, #f5c518);
+  color: #000000;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.movie-card__split-meta .movie-card__badge-sub {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.movie-card__split-meta .movie-card__match {
+  color: var(--color-score-green, #46d369);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.movie-card__split-year,
+.movie-card__split-duration {
+  color: var(--color-text-muted, #8b90a0);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.movie-card--split:focus-visible {
+  border-color: #ffffff;
+  transform: translateY(-8px) scale(1.08);
+  box-shadow:
+    0 0 0 3.5px #ffffff,
+    0 24px 48px rgba(0, 0, 0, 0.95),
+    0 0 24px rgba(255, 255, 255, 0.25);
+  z-index: 30;
 }
 
 .movie-card__play-badge {
@@ -934,6 +1327,15 @@ body.tv-lite-mode * {
   -webkit-backdrop-filter: none !important;
 }
 
+body.tv-lite-mode .topbar__capsule,
+body.tv-lite-mode .cno-glass-pill {
+  background: rgba(16, 16, 18, 0.96) !important;
+}
+
+body.tv-lite-mode .cno-glass {
+  background: rgba(28, 28, 30, 0.92) !important;
+}
+
 body.tv-lite-mode .tv-detail-ambient-glow,
 body.tv-lite-mode .tv-catalog-ambient-glow,
 body.tv-lite-mode .tv-settings-ambient {
@@ -945,6 +1347,11 @@ body.tv-lite-mode .movie-card__sheen {
 }
 
 body.tv-lite-mode .movie-card:focus-visible .movie-card__artwork {
+  transform: translateY(-4px) scale(1.03);
+  transition-duration: 100ms;
+}
+
+body.tv-lite-mode .movie-card--split:focus-visible {
   transform: translateY(-4px) scale(1.03);
   transition-duration: 100ms;
 }

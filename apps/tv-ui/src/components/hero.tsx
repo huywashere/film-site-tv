@@ -7,9 +7,10 @@ type HeroProps = {
   hero: HeroFeature;
   onAction: (label: string) => void;
   onPlay?: () => void;
+  activeSlide?: number;
 };
 
-export function Hero({ hero, onAction, onPlay }: HeroProps) {
+export function Hero({ hero, onAction, onPlay, activeSlide = 0 }: HeroProps) {
   const [useFallback, setUseFallback] = useState(false);
   const matchScore = hero.matchScore ?? 98;
   const rank = hero.rank;
@@ -45,31 +46,34 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
 
         {hero.originalTitle && <p className="hero__original">{hero.originalTitle}</p>}
 
-        {/* Cinematic Specs & Match Score */}
-        <div className="hero__metadata" aria-label="Thông số phim">
+        {/* Cno.to Frosted Glass Meta Pills */}
+        <div className="hero__metadata hero__meta-pills" aria-label="Thông số phim">
           {hero.rating ? (
-            <span className="hero__badge hero__badge--imdb">
-              IMDb {hero.rating.toFixed(1)}
+            <span className="hero__meta-pill hero__meta-pill--rating">
+              ⭐ {hero.rating.toFixed(1)}/10
             </span>
           ) : null}
-          <span className="hero__match-score">{matchScore}% Phù hợp</span>
-          {hero.year && <span className="hero__year">{hero.year}</span>}
-          <span className="hero__badge hero__badge--tech">{hero.quality || "FHD 1080P"}</span>
-          <span className="hero__badge hero__badge--tech">DOLBY VISION</span>
-          <span className="hero__badge hero__badge--tech">5.1 ATMOS</span>
-          <span className="hero__badge hero__badge--age">T16</span>
-          {hero.durationLabel && <span className="hero__duration">{hero.durationLabel}</span>}
+          <span className="hero__meta-pill hero__meta-pill--match">{matchScore}% Phù hợp</span>
+          {hero.year && (
+            <span className="hero__meta-pill hero__meta-pill--year">
+              📅 {hero.year}
+            </span>
+          )}
+          {hero.durationLabel && (
+            <span className="hero__meta-pill hero__meta-pill--duration">
+              ⏱ {hero.durationLabel}
+            </span>
+          )}
+          <span className="hero__meta-pill hero__meta-pill--tech">{hero.quality || "FHD 1080P"}</span>
+          <span className="hero__meta-pill hero__meta-pill--tech">DOLBY VISION</span>
+          <span className="hero__meta-pill hero__meta-pill--tech">5.1 ATMOS</span>
+          <span className="hero__meta-pill hero__meta-pill--age">{hero.contentRating || "T16"}</span>
+          {hero.genres && hero.genres.length > 0 && hero.genres.slice(0, 4).map((genre) => (
+            <span key={genre} className="hero__meta-pill hero__meta-pill--genre">
+              {genre}
+            </span>
+          ))}
         </div>
-
-        {hero.genres.length > 0 && (
-          <div className="hero__genres">
-            {hero.genres.slice(0, 4).map((genre) => (
-              <span key={genre} className="hero__genre-tag">
-                {genre}
-              </span>
-            ))}
-          </div>
-        )}
 
         <p className="hero__description">{hero.description}</p>
 
@@ -104,6 +108,19 @@ export function Hero({ hero, onAction, onPlay }: HeroProps) {
             <span>Chi tiết</span>
           </button>
         </div>
+      </div>
+
+      {/* Cno.to 8-Item Carousel Indicator Dots (Non-focusable, aria-hidden for remote D-pad focus traversal) */}
+      <div className="hero__carousel-indicators" aria-hidden="true">
+        {Array.from({ length: 8 }).map((_, index) => {
+          const isActive = index === (activeSlide % 8);
+          return (
+            <span
+              key={index}
+              className={`hero__carousel-dot ${isActive ? "hero__carousel-dot--active" : ""}`}
+            />
+          );
+        })}
       </div>
     </section>
   );

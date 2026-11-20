@@ -7,7 +7,7 @@ type MovieCardProps = {
   movie: MovieSummary;
   focusId: string;
   focusRow: number;
-  variant?: "standard" | "top10" | "landscape" | "continue";
+  variant?: "standard" | "top10" | "landscape" | "continue" | "split";
   rank?: number;
   onSelect: (movie: MovieSummary) => void;
 };
@@ -22,18 +22,38 @@ export function MovieCard({
 }: MovieCardProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const [useFallbackDirect, setUseFallbackDirect] = useState(false);
-  const isContinue = variant === "continue" || variant === "landscape";
-  const isTop10 = variant === "top10" && rank !== undefined;
-  const rawImageSrc = isContinue && movie.backdrop?.src ? movie.backdrop.src : movie.poster.src;
-  const imageAlt = isContinue && movie.backdrop?.alt ? movie.backdrop.alt : movie.poster.alt;
+
+  const isSplit = variant === "split";
+  const isTop10 = variant === "top10";
+  const isLandscape = variant === "landscape" || variant === "continue";
+  const isContinue = variant === "continue";
+
+  const effectiveRank = rank !== undefined ? rank : movie.rank;
+  const validRank =
+    typeof effectiveRank === "number" &&
+    Number.isInteger(effectiveRank) &&
+    effectiveRank >= 1 &&
+    effectiveRank <= 10;
+
+  // Image source resolution:
+  // - Landscape & Top 10 prefer 16:9 backdrop
+  // - Split & Standard prefer 2:3 poster
+  const is16x9Backdrop = isLandscape || isTop10;
+  const rawImageSrc = is16x9Backdrop
+    ? movie.backdrop?.src || movie.poster?.src || ""
+    : movie.poster?.src || movie.backdrop?.src || "";
+
+  const imageAlt = is16x9Backdrop
+    ? movie.backdrop?.alt || movie.poster?.alt || movie.title
+    : movie.poster?.alt || movie.title;
 
   const optimizedSrc = useMemo(() => {
     return optimizeImageUrl(rawImageSrc, {
-      width: isContinue ? 480 : 360,
+      width: is16x9Backdrop ? 480 : 360,
       quality: 80,
-      format: 'webp',
+      format: "webp",
     });
-  }, [rawImageSrc, isContinue]);
+  }, [rawImageSrc, is16x9Backdrop]);
 
   const activeSrc = useFallbackDirect ? rawImageSrc : optimizedSrc;
 
@@ -47,12 +67,229 @@ export function MovieCard({
 
   const cardClasses = [
     "movie-card",
+    isSplit ? "movie-card--split" : "",
     isTop10 ? "movie-card--top10" : "",
-    isContinue ? "movie-card--landscape" : "",
+    isLandscape ? "movie-card--landscape" : "",
+    isContinue ? "movie-card--continue" : "",
   ]
     .filter(Boolean)
     .join(" ");
 
+  // --------------------------------------------------------------------------
+  // Variant 2: 16:9 Split Lockup Card (.movie-card--split)
+  // --------------------------------------------------------------------------
+  if (isSplit) {
+    return (
+      <button
+        type="button"
+        className={cardClasses}
+        data-tv-focusable="true"
+        data-focus-id={focusId}
+        data-focus-row={focusRow}
+        onClick={() => onSelect(movie)}
+        aria-label={`Mở ${movie.title}`}
+      >
+        <span className="movie-card__split-poster">
+          {imageFailed ? (
+            <span className="movie-card__fallback" aria-hidden="true">
+              <ImageBroken />
+            </span>
+          ) : (
+            <img
+              src={activeSrc}
+              alt={imageAlt}
+              decoding="async"
+              onError={handleImageError}
+            />
+          )}
+          <span className="movie-card__play-badge" aria-hidden="true">
+            <span className="movie-card__play-icon">
+              <Play weight="fill" />
+            </span>
+          </span>
+        </span>
+
+        <span className="movie-card__split-info">
+          <span className="movie-card__split-tag">
+            {movie.badges?.[0] || "Cno.to Spotlight"}
+          </span>
+          <span className="movie-card__split-title" title={movie.title}>
+            {movie.title}
+          </span>
+          <span className="movie-card__split-genres">
+            {movie.genres && movie.genres.length > 0
+              ? movie.genres.slice(0, 3).join(" · ")
+              : movie.originalTitle || ""}
+          </span>
+          <span className="movie-card__split-meta">
+            {movie.rating ? (
+              <span className="movie-card__badge-imdb">
+                IMDb {movie.rating.toFixed(1)}
+              </span>
+            ) : movie.matchScore ? (
+              <span className="movie-card__match">{movie.matchScore}% Phù hợp</span>
+            ) : (
+              <span className="movie-card__badge-sub">Vietsub</span>
+            )}
+            {movie.year && (
+              <span className="movie-card__split-year">{movie.year}</span>
+            )}
+            {(movie.durationLabel || movie.remainingTime) && (
+              <span className="movie-card__split-duration">
+                {movie.durationLabel || movie.remainingTime}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Variant 3: Top 10 Ranked Card (.movie-card--top10)
+  // --------------------------------------------------------------------------
+  if (isTop10) {
+    return (
+      <button
+        type="button"
+        className={cardClasses}
+        data-tv-focusable="true"
+        data-focus-id={focusId}
+        data-focus-row={focusRow}
+        data-rank={effectiveRank}
+        onClick={() => onSelect(movie)}
+        aria-label={validRank ? `Top ${effectiveRank}: ${movie.title}` : `Mở ${movie.title}`}
+      >
+        <span className="movie-card__artwork-wrapper">
+          <span className="movie-card__artwork">
+            {imageFailed ? (
+              <span className="movie-card__fallback" aria-hidden="true">
+                <ImageBroken />
+              </span>
+            ) : (
+              <img
+                src={activeSrc}
+                alt={imageAlt}
+                decoding="async"
+                onError={handleImageError}
+              />
+            )}
+
+            <span className="movie-card__vignette movie-card__vignette--top10" aria-hidden="true" />
+
+            <span className="movie-card__top10-overlay">
+              {validRank && (
+                <span className="movie-card__top10-numeral" data-rank={effectiveRank} aria-hidden="true">
+                  {effectiveRank}
+                </span>
+              )}
+              <span className="movie-card__top10-content">
+                <span className="movie-card__top10-title" title={movie.title}>
+                  {movie.title}
+                </span>
+                <span className="movie-card__top10-meta">
+                  {movie.genres && movie.genres.length > 0
+                    ? movie.genres.slice(0, 2).join(" · ")
+                    : movie.originalTitle}
+                  {movie.year && (
+                    <span>
+                      {(movie.genres?.length || movie.originalTitle) ? " · " : ""}
+                      {movie.year}
+                    </span>
+                  )}
+                </span>
+              </span>
+            </span>
+
+            <span className="movie-card__play-badge" aria-hidden="true">
+              <span className="movie-card__play-icon">
+                <Play weight="fill" />
+              </span>
+            </span>
+          </span>
+        </span>
+      </button>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Variant 1: 16:9 Landscape Full-Bleed Card (.movie-card--landscape)
+  // --------------------------------------------------------------------------
+  if (isLandscape) {
+    return (
+      <button
+        type="button"
+        className={cardClasses}
+        data-tv-focusable="true"
+        data-focus-id={focusId}
+        data-focus-row={focusRow}
+        onClick={() => onSelect(movie)}
+        aria-label={`Mở ${movie.title}`}
+      >
+        <span className="movie-card__artwork-wrapper">
+          <span className="movie-card__artwork">
+            {imageFailed ? (
+              <span className="movie-card__fallback" aria-hidden="true">
+                <ImageBroken />
+              </span>
+            ) : (
+              <img
+                src={activeSrc}
+                alt={imageAlt}
+                decoding="async"
+                onError={handleImageError}
+              />
+            )}
+
+            <span className="movie-card__vignette" aria-hidden="true" />
+
+            <span className="movie-card__landscape-overlay">
+              <span className="movie-card__landscape-content">
+                <span className="movie-card__landscape-title" title={movie.title}>
+                  {movie.title}
+                </span>
+                <span className="movie-card__landscape-meta">
+                  {movie.genres && movie.genres.length > 0
+                    ? movie.genres.slice(0, 2).join(" · ")
+                    : movie.originalTitle}
+                  {movie.year && (
+                    <span>
+                      {(movie.genres?.length || movie.originalTitle) ? " · " : ""}
+                      {movie.year}
+                    </span>
+                  )}
+                </span>
+              </span>
+              {movie.quality && (
+                <span className="movie-card__landscape-badge">
+                  {movie.quality}
+                </span>
+              )}
+            </span>
+
+            <span className="movie-card__play-badge" aria-hidden="true">
+              <span className="movie-card__play-icon">
+                <Play weight="fill" />
+              </span>
+            </span>
+
+            {movie.progressPercent !== undefined && (
+              <span className="movie-card__progress" aria-hidden="true">
+                <span
+                  className="movie-card__progress-fill"
+                  style={{ width: `${movie.progressPercent}%` }}
+                />
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+    );
+  }
+
+  // --------------------------------------------------------------------------
+  // Variant 4: 2:3 Standard Portrait Card (Catalog & Related Movies)
+  // --------------------------------------------------------------------------
   return (
     <button
       type="button"
@@ -60,18 +297,9 @@ export function MovieCard({
       data-tv-focusable="true"
       data-focus-id={focusId}
       data-focus-row={focusRow}
-      data-rank={rank}
       onClick={() => onSelect(movie)}
       aria-label={`Mở ${movie.title}`}
     >
-      {isTop10 && (
-        <div className="movie-card__rank" aria-hidden="true">
-          <span className="movie-card__rank-number" data-rank={rank}>
-            {rank}
-          </span>
-        </div>
-      )}
-
       <span className="movie-card__artwork-wrapper">
         <span className="movie-card__artwork">
           {imageFailed ? (
@@ -87,26 +315,24 @@ export function MovieCard({
             />
           )}
 
-          {/* Top-left: IMDb/TMDB Rating Badge OR Vietsub Badge (Matching Web FilmCard) */}
-          {!isContinue && (
-            <span className="movie-card__badge-top-left">
-              {movie.rating ? (
-                <span className="movie-card__badge-imdb">
-                  IMDb {movie.rating.toFixed(1)}
-                </span>
-              ) : (
-                <span className="movie-card__badge-sub">Vietsub</span>
-              )}
-            </span>
-          )}
+          {/* Top-left: IMDb/TMDB Rating Badge OR Vietsub Badge */}
+          <span className="movie-card__badge-top-left">
+            {movie.rating ? (
+              <span className="movie-card__badge-imdb">
+                IMDb {movie.rating.toFixed(1)}
+              </span>
+            ) : (
+              <span className="movie-card__badge-sub">Vietsub</span>
+            )}
+          </span>
 
           {/* Top-right: Quality Badge (FHD / HD) */}
-          {movie.quality && !isContinue && (
+          {movie.quality && (
             <span className="movie-card__quality">{movie.quality}</span>
           )}
 
           {/* Bottom-left: Subtitle Badge if rating is at top-left */}
-          {!isContinue && Boolean(movie.rating) && (
+          {Boolean(movie.rating) && (
             <span className="movie-card__badge-bottom-left">
               <span className="movie-card__badge-sub">Vietsub</span>
             </span>
@@ -118,16 +344,6 @@ export function MovieCard({
               <Play weight="fill" />
             </span>
           </span>
-
-          {/* Continue Watching Progress Bar */}
-          {movie.progressPercent !== undefined && (
-            <span className="movie-card__progress" aria-hidden="true">
-              <span
-                className="movie-card__progress-fill"
-                style={{ width: `${movie.progressPercent}%` }}
-              />
-            </span>
-          )}
         </span>
 
         <span className="movie-card__info">

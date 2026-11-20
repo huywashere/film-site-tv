@@ -686,24 +686,55 @@ class DirectMovieProvider {
 
     const sections: HomeSection[] = [];
 
+    // 1. Top 10 Rail: 16:9 Landscape cards with solid white rank numerals (1–10)
     if (latestItems.length >= 4) {
       sections.push({
         id: 'top-10',
-        title: 'Top 10 hôm nay',
+        title: 'Top 10 phim thịnh hành hôm nay',
+        subtitle: 'Bảng xếp hạng phim được xem nhiều nhất tuần qua',
         variant: 'top10',
-        items: latestItems.slice(0, 10).map((it, idx) => ({ ...it, rank: idx + 1 })),
+        items: latestItems.slice(0, 10).map((it, idx) => ({
+          ...it,
+          rank: idx + 1,
+        })),
       });
     }
 
-    if (seriesItems.length > 0) {
+    // 2. Split Lockup Rail: 16:9 on #1c1c1e (2:3 poster on left, metadata on right)
+    // Primary: series items. Fallback: partitioned latest items.
+    const splitItems = seriesItems.length >= 4
+      ? seriesItems.slice(0, 12)
+      : latestItems.length >= 16
+        ? latestItems.slice(10, 18)
+        : [];
+
+    if (splitItems.length > 0) {
       sections.push({
         id: 'series',
         title: 'Phim bộ đặc sắc',
-        variant: 'standard',
-        items: seriesItems.slice(0, 16),
+        subtitle: 'Bộ sưu tập phim dài tập chọn lọc',
+        variant: 'split',
+        items: splitItems,
       });
     }
 
+    // 3. Landscape Rail: 16:9 Full-Bleed Artwork with dark gradient vignette
+    // Source: remaining latest items (index 10..22) or single items.
+    const landscapeItems = latestItems.length > 10
+      ? latestItems.slice(10, 22)
+      : singleItems.slice(0, 10);
+
+    if (landscapeItems.length >= 4) {
+      sections.push({
+        id: 'landscape-trending',
+        title: 'Điện ảnh mới cập nhật',
+        subtitle: 'Định dạng góc rộng 16:9 chất lượng cao',
+        variant: 'landscape',
+        items: landscapeItems,
+      });
+    }
+
+    // 4. Portrait Standard Rails: 2:3 classic movie poster cards
     if (singleItems.length > 0) {
       sections.push({
         id: 'single',
@@ -719,15 +750,6 @@ class DirectMovieProvider {
         title: 'Anime & Hoạt hình',
         variant: 'standard',
         items: animeItems.slice(0, 16),
-      });
-    }
-
-    if (latestItems.length > 10) {
-      sections.push({
-        id: 'latest',
-        title: 'Mới cập nhật',
-        variant: 'standard',
-        items: latestItems.slice(10, 26),
       });
     }
 

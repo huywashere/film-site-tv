@@ -16,9 +16,26 @@ test('capture redesigned FlexPhim TV UI/UX matching web', async ({ page }) => {
 
   await page.waitForTimeout(2000);
 
+  // Assert all Cno.to card variants are rendered in DOM on home screen
+  const top10Card = page.locator('.movie-card--top10').first();
+  const splitCard = page.locator('.movie-card--split').first();
+  const landscapeCard = page.locator('.movie-card--landscape').first();
+
+  await expect(top10Card).toBeAttached({ timeout: 10000 });
+  await expect(splitCard).toBeAttached({ timeout: 10000 });
+  await expect(landscapeCard).toBeAttached({ timeout: 10000 });
+
   // 1. Chụp màn hình Home (Brand, Floating Nav, Spotlight Hero, Top 10 with colored stroke, Movie cards)
   await page.screenshot({ path: path.join(artifactDir, 'tv-redesign-01-home.png') });
   console.log('Saved tv-redesign-01-home.png');
+
+  // Scroll to show Split Lockup and Landscape Rails and verify visibility
+  await splitCard.scrollIntoViewIfNeeded();
+  await expect(splitCard).toBeVisible();
+  await landscapeCard.scrollIntoViewIfNeeded();
+  await expect(landscapeCard).toBeVisible();
+  await page.screenshot({ path: path.join(artifactDir, 'tv-redesign-01b-cno-rails.png') });
+  console.log('Saved tv-redesign-01b-cno-rails.png');
 
   // 2. Mở Danh mục Phim bộ (Catalog với Filter Chips & Grid)
   const seriesNav = page.locator('.nav-button:has-text("Phim bộ")').first();

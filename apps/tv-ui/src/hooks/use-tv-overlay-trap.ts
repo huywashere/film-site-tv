@@ -11,6 +11,7 @@ export function useTvOverlayTrap(onClose: () => void) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.key === 'Escape' ||
+        event.key === 'Backspace' ||
         event.key === 'BrowserBack' ||
         event.keyCode === 10009 ||
         event.keyCode === 461
