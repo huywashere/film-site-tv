@@ -30,6 +30,9 @@ export function normalizeKkMovie(item: any, cdn = 'https://phimimg.com'): MovieS
 
   const tmdbId = item.tmdb?.id;
   const tmdbType = item.tmdb?.type;
+  const tmdbVote = typeof item.tmdb?.vote_average === 'number' && item.tmdb.vote_average > 0
+    ? item.tmdb.vote_average
+    : undefined;
 
   return {
     id: item._id || slug,
@@ -48,7 +51,8 @@ export function normalizeKkMovie(item: any, cdn = 'https://phimimg.com'): MovieS
           alt: title,
         }
       : undefined,
-    matchScore: 98,
+    matchScore: tmdbVote ? Math.round(tmdbVote * 10) : 98,
+    ...(tmdbVote ? { rating: tmdbVote } : {}),
     ...(genres.length ? { genres } : {}),
     ...(country ? { country } : {}),
     ...(tmdbId ? { tmdb: { id: tmdbId, type: tmdbType } } : {}),
@@ -67,6 +71,11 @@ export function normalizeNguonCMovie(item: any): MovieSummary {
 
   const tmdbId = item.tmdb?.id;
   const tmdbType = item.tmdb?.type;
+  const tmdbVote = typeof item.tmdb?.vote_average === 'number' && item.tmdb.vote_average > 0
+    ? item.tmdb.vote_average
+    : typeof item.vote_average === 'number' && item.vote_average > 0
+      ? item.vote_average
+      : undefined;
 
   return {
     id: slug,
@@ -85,7 +94,8 @@ export function normalizeNguonCMovie(item: any): MovieSummary {
           alt: title,
         }
       : undefined,
-    matchScore: 95,
+    matchScore: tmdbVote ? Math.round(tmdbVote * 10) : 95,
+    ...(tmdbVote ? { rating: tmdbVote } : {}),
     ...(genres.length ? { genres } : {}),
     ...(tmdbId ? { tmdb: { id: tmdbId, type: tmdbType } } : {}),
   } as MovieSummary;
@@ -551,6 +561,7 @@ class DirectMovieProvider {
           }
           if (val.voteAverage) {
             detail.matchScore = val.voteAverage;
+            detail.rating = Number((val.voteAverage / 10).toFixed(1));
           }
           if (val.overview && (!detail.description || detail.description.length < 50)) {
             detail.description = val.overview;

@@ -47,6 +47,16 @@ export class TvApiClient {
   getWatchlist() { return this.request<TvWatchlistEntry[]>('/api/v1/users/me/watchlist'); }
   addWatchlist(movie: MovieSummary) { return this.request('/api/v1/users/me/watchlist', {method: 'PUT', body: JSON.stringify({movieId: movie.id, title: movie.title, thumbUrl: movie.poster.src})}); }
   removeWatchlist(movieId: string) { return this.request('/api/v1/users/me/watchlist/remove', {method: 'PUT', body: JSON.stringify({movieId})}); }
+  removeHistory(movieId: string) {
+    return this.request('/api/v1/users/me/watch-history/remove', {
+      method: 'PUT',
+      body: JSON.stringify({ movieId }),
+    }).catch(() => {
+      return this.request(`/api/v1/users/me/watch-history?movieId=${encodeURIComponent(movieId)}`, {
+        method: 'DELETE',
+      });
+    });
+  }
   startDevice() { return this.request<{deviceCode: string; userCode: string; verificationUri: string; interval: number}>('/api/v1/tv/device/start', {method: 'POST'}); }
   pollDevice(deviceCode: string) { return this.request<{status: string; accessToken?: string; refreshToken?: string}>('/api/v1/tv/device/poll', {method: 'POST', body: JSON.stringify({deviceCode})}); }
   refreshSession(refreshToken: string) { return this.request<{accessToken: string; refreshToken: string}>('/api/v1/tv/device/refresh', {method: 'POST', body: JSON.stringify({refreshToken})}); }

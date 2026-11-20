@@ -189,6 +189,7 @@ export function App() {
         if (user) void tvClient.removeWatchlist?.(movieId).catch(() => {});
       } else {
         tvStorage.removeLocalHistory(movieId);
+        if (user) void tvClient.removeHistory?.(movieId).catch(() => {});
       }
       setPanel(prev => prev ? { ...prev, items: (prev.items || []).filter(m => m.id !== movieId) } : null);
       setMessage('Đã xóa khỏi danh sách');
