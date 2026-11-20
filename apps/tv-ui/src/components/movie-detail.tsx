@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { MovieSummary, PersonCredit, TvDetail, TvServer } from '@netphim/tv-contracts';
+import type { MovieSummary, PersonCredit, TvDetail, TvHistory, TvServer } from '@netphim/tv-contracts';
 import { ArrowLeft, BookmarkSimple, Check, Play, Sparkle, User } from '@phosphor-icons/react';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { optimizeImageUrl } from '../data/image-optimizer';
@@ -8,6 +8,7 @@ import { MovieCard } from './movie-card';
 
 export function MovieDetail({
   movie,
+  historyEntry,
   onClose,
   onPlay,
   onSave,
@@ -15,6 +16,7 @@ export function MovieDetail({
   onSelectPerson,
 }: {
   movie: TvDetail;
+  historyEntry?: TvHistory;
   onClose: () => void;
   onPlay: (server: TvServer, episode?: number) => void;
   onSave: () => void;
@@ -61,6 +63,13 @@ export function MovieDetail({
   const epRows = server && server.episodes.length > 0 ? Math.ceil(server.episodes.length / 8) : 0;
   const castRow = 3 + epRows;
   const relatedRow = castRow + 1;
+
+  // Check if there is an in-progress episode
+  const resumeIndex = server && historyEntry
+    ? server.episodes.findIndex((ep) => ep.key === historyEntry.episode)
+    : -1;
+  const playTargetIndex = resumeIndex >= 0 ? resumeIndex : 0;
+  const isResuming = resumeIndex >= 0;
 
   const handleSave = () => {
     setSaved(true);
@@ -121,7 +130,14 @@ export function MovieDetail({
 
           {/* Badges & Cinematic Metadata */}
           <div className="tv-detail-metadata">
-            <span className="tv-badge-match">98% Phù hợp</span>
+            {movie.rating ? (
+              <span className="tv-badge-rating" style={{ color: '#f5a623', fontWeight: 800 }}>
+                ★ {movie.rating.toFixed(1)} TMDB
+              </span>
+            ) : null}
+            <span className="tv-badge-match">
+              {movie.matchScore ? `${movie.matchScore}% Phù hợp` : '98% Phù hợp'}
+            </span>
             {movie.year && <span className="tv-meta-year">{movie.year}</span>}
             <span className="tv-badge-quality">{movie.quality || '4K ULTRA HD'}</span>
             <span className="tv-badge-audio">DOLBY ATMOS 5.1</span>
@@ -152,11 +168,15 @@ export function MovieDetail({
               data-focus-id="detail-play-primary"
               data-focus-row="1"
               onClick={() => {
-                if (server) onPlay(server, 0);
+                if (server) onPlay(server, playTargetIndex);
               }}
             >
               <Play weight="fill" />
-              <span>Xem ngay {server && server.episodes.length > 1 ? 'Tập 1' : ''}</span>
+              <span>
+                {isResuming
+                  ? `Xem tiếp ${server?.episodes[playTargetIndex]?.title || `Tập ${playTargetIndex + 1}`}`
+                  : `Xem ngay ${server && server.episodes.length > 1 ? 'Tập 1' : ''}`}
+              </span>
             </button>
 
             <button
@@ -216,29 +236,34 @@ export function MovieDetail({
             </h2>
 
             <div className="tv-episode-rail">
-              {server.episodes.map((episode, index) => (
-                <button
-                  key={episode.id}
-                  type="button"
-                  className="tv-episode-card"
-                  data-tv-focusable="true"
-                  data-focus-id={`detail-${episode.id}`}
-                  data-focus-row={3 + Math.floor(index / 8)}
-                  onClick={() => onPlay(server, index)}
-                >
-                  <div className="tv-episode-card-thumb">
-                    <img src={activeBackdrop} alt={episode.title} />
-                    <div className="tv-ep-play-overlay">
-                      <Play weight="fill" />
+              {server.episodes.map((episode, index) => {
+                const isCurrentEp = index === resumeIndex;
+                return (
+                  <button
+                    key={episode.id}
+                    type="button"
+                    className={`tv-episode-card${isCurrentEp ? ' is-active' : ''}`}
+                    data-tv-focusable="true"
+                    data-focus-id={`detail-${episode.id}`}
+                    data-focus-row={3 + Math.floor(index / 8)}
+                    onClick={() => onPlay(server, index)}
+                  >
+                    <div className="tv-episode-card-thumb">
+                      <img src={activeBackdrop} alt={episode.title} />
+                      <div className="tv-ep-play-overlay">
+                        <Play weight="fill" />
+                      </div>
+                      <span className="tv-ep-num-badge">
+                        {isCurrentEp ? 'Đang xem' : `Tập ${index + 1}`}
+                      </span>
                     </div>
-                    <span className="tv-ep-num-badge">Tập {index + 1}</span>
-                  </div>
-                  <div className="tv-episode-card-meta">
-                    <span className="tv-ep-title">{episode.title}</span>
-                    <span className="tv-ep-quality">FHD 1080p</span>
-                  </div>
-                </button>
-              ))}
+                    <div className="tv-episode-card-meta">
+                      <span className="tv-ep-title">{episode.title}</span>
+                      <span className="tv-ep-quality">FHD 1080p</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : (

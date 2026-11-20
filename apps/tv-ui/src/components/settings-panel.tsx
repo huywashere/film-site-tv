@@ -7,6 +7,7 @@ import {
   Monitor,
   SpeakerHigh,
   Subtitles,
+  Trash,
 } from '@phosphor-icons/react';
 import { tvStorage, type TvSettings } from '../data/tv-storage';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
@@ -204,6 +205,56 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
               onChange={(v) => update('autoAdvanceNext', v)}
               focusRow={4}
             />
+          </Section>
+
+          {/* Bộ nhớ & Dữ liệu */}
+          <Section icon={<Trash size={20} weight="bold" />} title="Bộ nhớ & Dữ liệu">
+            <div className="tv-settings-row">
+              <div className="tv-settings-row-label">
+                <span className="tv-settings-row-title">Xóa bộ nhớ đệm (Cache)</span>
+                <span className="tv-settings-row-desc">
+                  Giải phóng RAM và dọn sạch các tệp hình ảnh tạm thời của TV.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="secondary-button"
+                data-tv-focusable="true"
+                data-focus-id="settings-clear-cache"
+                data-focus-row={5}
+                onClick={() => {
+                  tvStorage.clearCache();
+                  setSaved(true);
+                  window.setTimeout(() => setSaved(false), 2000);
+                }}
+                style={{ padding: '10px 20px', borderRadius: '8px' }}
+              >
+                Dọn dẹp Cache
+              </button>
+            </div>
+            <div className="tv-settings-row">
+              <div className="tv-settings-row-label">
+                <span className="tv-settings-row-title">Xóa toàn bộ lịch sử xem trên TV</span>
+                <span className="tv-settings-row-desc">
+                  Đặt lại danh sách phim đã xem được lưu trên thiết bị này.
+                </span>
+              </div>
+              <button
+                type="button"
+                className="secondary-button"
+                data-tv-focusable="true"
+                data-focus-id="settings-clear-history"
+                data-focus-row={5}
+                onClick={() => {
+                  tvStorage.clearLocalHistory();
+                  setSaved(true);
+                  window.setTimeout(() => setSaved(false), 2000);
+                }}
+                style={{ padding: '10px 20px', borderRadius: '8px', color: '#ef4444' }}
+              >
+                Xóa tất cả
+              </button>
+            </div>
           </Section>
 
           {/* Thông tin */}

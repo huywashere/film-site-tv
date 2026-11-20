@@ -80,6 +80,16 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [message]);
   useEffect(() => {
+    const onOffline = () => setMessage('Đã mất kết nối Internet. Vui lòng kiểm tra Wi-Fi.');
+    const onOnline = () => setMessage('Đã khôi phục kết nối Internet.');
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+  useEffect(() => {
     const timer = window.setInterval(() => {
       if (!refreshToken.current) return;
       void tvClient.refreshSession(refreshToken.current).then(tokens => {
@@ -197,6 +207,7 @@ export function App() {
     {detail && !loading && (
       <MovieDetail
         movie={detail}
+        historyEntry={history.find(entry => entry.movieId === detail.id)}
         onClose={closeDetail}
         onPlay={(server, index) => play(detail, server, index)}
         onSave={() => {

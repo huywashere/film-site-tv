@@ -92,6 +92,28 @@ export const tvStorage = {
       // ignore
     }
   },
+  clearLocalHistory() {
+    try {
+      localStorage.removeItem(LOCAL_HISTORY_KEY);
+    } catch {
+      // ignore
+    }
+  },
+  clearCache() {
+    try {
+      const keep = new Set([REFRESH_TOKEN_KEY, ACCESS_TOKEN_KEY, SETTINGS_KEY, LOCAL_WATCHLIST_KEY, LOCAL_HISTORY_KEY]);
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && !keep.has(k)) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // ignore
+    }
+  },
 
   // Local Watchlist
   getLocalWatchlist(): TvWatchlistEntry[] {
