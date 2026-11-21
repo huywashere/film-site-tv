@@ -18,6 +18,9 @@
     "generate:icons": "node scripts/generate-brand-icons.mjs",
     "sync:android": "node scripts/sync-android-assets.mjs",
     "sync:platforms": "node scripts/sync-android-assets.mjs",
+    "backend:dev": "cd backend && go run ./cmd/server",
+    "backend:build": "cd backend && go build -o bin/flexphim-tv-backend.exe ./cmd/server",
+    "backend:test": "cd backend && go test ./...",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "check:release": "pnpm check && pnpm test:e2e"
   },

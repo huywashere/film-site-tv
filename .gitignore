@@ -27,3 +27,5 @@ platforms/samsung-tizen/dist/
 platforms/lg-webos/dist/
 .agents/
 AGENTS.md
+backend/bin/
+*.exe
