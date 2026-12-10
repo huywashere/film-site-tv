@@ -11,7 +11,7 @@ permissions:
 jobs:
   build-apk:
     name: Build & Package FlexPhim TV APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
@@ -35,8 +35,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
 
       - name: Install Node Dependencies
         run: pnpm install --frozen-lockfile
@@ -47,12 +49,9 @@ jobs:
       - name: Synchronize Web Assets to Android TV
         run: pnpm sync:android
 
-      - name: Build Release APK with Gradle
+      - name: Build installable beta APK with Gradle
         working-directory: platforms/android-tv
-        run: |
-          chmod +x gradlew || gradle wrapper --gradle-version 8.5
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Prepare APK Output
         run: |
@@ -66,4 +65,12 @@ jobs:
           name: FlexPhim-TV-APK
           path: release-output/FlexPhim-TV.apk
           if-no-files-found: error
+
+      - name: Publish beta download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "tv-beta-${GITHUB_RUN_NUMBER}" release-output/FlexPhim-TV.apk \
+            --title "FlexPhim TV beta ${GITHUB_RUN_NUMBER}" \
+            --notes "Android TV / Google TV test build. This APK uses a temporary test signature; uninstall an older beta before installing a new build. Samsung and LG TVs need separate packages."
 
