@@ -2,7 +2,7 @@ import type { HeroFeature, HomeSection, MovieSummary, PersonCredit, TvDetail, Tv
 import { tvClient } from './tv-client';
 import { fetchTmdbArtwork, fetchTmdbCredits, type TmdbPersonCredit } from './tmdb-service';
 
-let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL;
+let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL && window.location.protocol !== 'file:';
 let lastProbeTime = 0;
 const PROBE_INTERVAL_MS = 60_000;
 
@@ -774,7 +774,7 @@ export async function getSmartCatalog(
   page: number,
   signal?: AbortSignal,
 ): Promise<{ items: MovieSummary[]; page: number; hasMore: boolean }> {
-  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL);
+  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL) || window.location.protocol === 'file:';
   const now = Date.now();
   const shouldTryBackend = hasConfiguredBackend && (!isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS);
 
@@ -807,7 +807,7 @@ export async function getSmartCatalog(
 }
 
 export async function getSmartDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
-  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL);
+  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL) || window.location.protocol === 'file:';
   const now = Date.now();
   const shouldTryBackend = hasConfiguredBackend && (!isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS);
 

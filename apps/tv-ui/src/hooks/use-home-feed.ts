@@ -8,7 +8,10 @@ export function useHomeFeed() {
   const [state, setState] = useState<FeedState>({status: 'loading'});
   useEffect(() => {
     const controller = new AbortController();
-    tvClient.getHome(controller.signal).then(data => {
+    const backendController = new AbortController();
+    const backendTimeout = window.setTimeout(() => backendController.abort(), 2500);
+    controller.signal.addEventListener('abort', () => backendController.abort(), { once: true });
+    tvClient.getHome(backendController.signal).then(data => {
       if (!data.hero?.slug || !Array.isArray(data.sections)) throw new Error('Danh mục không hợp lệ');
       if (!controller.signal.aborted) setState({status: 'ready', data, source: 'api'});
     }).catch(async () => {
@@ -31,7 +34,7 @@ export function useHomeFeed() {
       } else {
         setState({status: 'error', message: 'Không kết nối được danh mục FlexPhim. Kiểm tra mạng rồi thử lại.'});
       }
-    });
+    }).finally(() => window.clearTimeout(backendTimeout));
     return () => controller.abort();
   }, []);
   return state;

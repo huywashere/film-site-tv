@@ -4,7 +4,7 @@ export function FeedSkeleton() {
   return (
     <main className="skeleton" aria-label="Đang tải nội dung" aria-busy="true">
       <div className="skeleton__brand">
-        <img src="/brand/flexphim-logo.svg" alt="FlexPhim" className="skeleton__logo" />
+        <img src="./brand/flexphim-logo.svg" alt="FlexPhim" className="skeleton__logo" />
         <span className="skeleton__brand-text">FLEX<span>PHIM</span> TV</span>
       </div>
       <div className="skeleton__hero" />

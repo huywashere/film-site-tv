@@ -82,7 +82,7 @@ export class TvApiClient {
       const response = await fetchRequest(`${this.baseUrl}${path}`, {
         ...init,
         signal: timeoutController.signal,
-        credentials: 'include',
+        credentials: typeof window !== 'undefined' && window.location?.protocol === 'file:' ? 'omit' : 'include',
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",

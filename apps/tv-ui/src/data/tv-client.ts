@@ -9,7 +9,7 @@ export const setTvAccessToken = (token?: string) => {
 };
 
 export const tvClient = new TvApiClient({
-  baseUrl: import.meta.env.VITE_API_BASE_URL || window.location.origin,
+  baseUrl: import.meta.env.VITE_API_BASE_URL || (window.location.protocol === 'file:' ? 'https://flexphim.top' : window.location.origin),
   timeoutMs: 18_000,
   getAccessToken: () => accessToken || tvStorage.getAccessToken(),
 });

@@ -71,25 +71,9 @@ export function AccountPanel({
         };
         timer = window.setTimeout(() => void poll(), Math.max(5, device.interval) * 1000);
       })
-      .catch(async () => {
+      .catch(() => {
         if (!active) return;
-        // Fallback demo code nếu chưa kết nối tới VPS backend
-        const demoGrant = {
-          userCode: 'FLEX2026',
-          verificationUri: 'https://flexphim.top/tv/activate',
-        };
-        setGrant(demoGrant);
-        try {
-          const authUrl = `${demoGrant.verificationUri}?code=${demoGrant.userCode}`;
-          const url = await QRCode.toDataURL(authUrl, {
-            width: 320,
-            margin: 2,
-            color: { dark: '#07080b', light: '#ffffff' },
-          });
-          if (active) setQrDataUrl(url);
-        } catch {
-          // Ignore
-        }
+        setError('Không kết nối được tài khoản FlexPhim. Kiểm tra mạng rồi thử lại.');
       });
 
     return () => {
