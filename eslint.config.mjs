@@ -30,4 +30,13 @@ export default tseslint.config(
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
     },
   },
+  {
+    files: ["scripts/scrape-cno.mjs"],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
+    // These adapters parse untyped third-party movie API payloads.
+    files: ["apps/tv-ui/src/data/direct-movie-provider.ts", "apps/tv-ui/src/data/tmdb-service.ts"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
 );

@@ -16,6 +16,89 @@ type SettingsPanelProps = {
   onClose: () => void;
 };
 
+const Section = ({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) => (
+  <div className="tv-settings-section">
+    <div className="tv-settings-section-header">
+      {icon}
+      <h2>{title}</h2>
+    </div>
+    <div className="tv-settings-section-body">{children}</div>
+  </div>
+);
+
+const OptionRow = ({
+  label,
+  desc,
+  options,
+  value,
+  onChange,
+  focusRowBase,
+}: {
+  label: string;
+  desc?: string;
+  options: { id: string; label: string }[];
+  value: string;
+  onChange: (v: string) => void;
+  focusRowBase: number;
+}) => (
+  <div className="tv-settings-row">
+    <div className="tv-settings-row-label">
+      <span className="tv-settings-row-title">{label}</span>
+      {desc && <span className="tv-settings-row-desc">{desc}</span>}
+    </div>
+    <div className="tv-settings-chips">
+      {options.map((opt, idx) => (
+        <button
+          key={opt.id}
+          type="button"
+          className={`tv-settings-chip ${value === opt.id ? 'is-active' : ''}`}
+          data-tv-focusable="true"
+          data-focus-id={`settings-${label}-${idx}`}
+          data-focus-row={focusRowBase}
+          onClick={() => onChange(opt.id)}
+        >
+          {value === opt.id && <CheckCircle weight="fill" size={14} />}
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const ToggleRow = ({
+  label,
+  desc,
+  value,
+  onChange,
+  focusRow,
+}: {
+  label: string;
+  desc?: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  focusRow: number;
+}) => (
+  <div className="tv-settings-row tv-settings-row--toggle">
+    <div className="tv-settings-row-label">
+      <span className="tv-settings-row-title">{label}</span>
+      {desc && <span className="tv-settings-row-desc">{desc}</span>}
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={value}
+      className={`tv-settings-toggle ${value ? 'is-on' : ''}`}
+      data-tv-focusable="true"
+      data-focus-id={`settings-toggle-${focusRow}`}
+      data-focus-row={focusRow}
+      onClick={() => onChange(!value)}
+    >
+      <span className="tv-settings-toggle-knob" />
+      <span className="sr-only">{value ? 'Bật' : 'Tắt'}</span>
+    </button>
+  </div>
+);
+
 export function SettingsPanel({ onClose }: SettingsPanelProps) {
   useTvOverlayTrap(onClose);
   const [settings, setSettings] = useState<TvSettings>(() => tvStorage.getSettings());
@@ -31,89 +114,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
       document.body.classList.toggle('tv-lite-mode', value as boolean);
     }
   };
-
-  const Section = ({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) => (
-    <div className="tv-settings-section">
-      <div className="tv-settings-section-header">
-        {icon}
-        <h2>{title}</h2>
-      </div>
-      <div className="tv-settings-section-body">{children}</div>
-    </div>
-  );
-
-  const OptionRow = ({
-    label,
-    desc,
-    options,
-    value,
-    onChange,
-    focusRowBase,
-  }: {
-    label: string;
-    desc?: string;
-    options: { id: string; label: string }[];
-    value: string;
-    onChange: (v: string) => void;
-    focusRowBase: number;
-  }) => (
-    <div className="tv-settings-row">
-      <div className="tv-settings-row-label">
-        <span className="tv-settings-row-title">{label}</span>
-        {desc && <span className="tv-settings-row-desc">{desc}</span>}
-      </div>
-      <div className="tv-settings-chips">
-        {options.map((opt, idx) => (
-          <button
-            key={opt.id}
-            type="button"
-            className={`tv-settings-chip ${value === opt.id ? 'is-active' : ''}`}
-            data-tv-focusable="true"
-            data-focus-id={`settings-${label}-${idx}`}
-            data-focus-row={focusRowBase}
-            onClick={() => onChange(opt.id)}
-          >
-            {value === opt.id && <CheckCircle weight="fill" size={14} />}
-            {opt.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
-  const ToggleRow = ({
-    label,
-    desc,
-    value,
-    onChange,
-    focusRow,
-  }: {
-    label: string;
-    desc?: string;
-    value: boolean;
-    onChange: (v: boolean) => void;
-    focusRow: number;
-  }) => (
-    <div className="tv-settings-row tv-settings-row--toggle">
-      <div className="tv-settings-row-label">
-        <span className="tv-settings-row-title">{label}</span>
-        {desc && <span className="tv-settings-row-desc">{desc}</span>}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        className={`tv-settings-toggle ${value ? 'is-on' : ''}`}
-        data-tv-focusable="true"
-        data-focus-id={`settings-toggle-${focusRow}`}
-        data-focus-row={focusRow}
-        onClick={() => onChange(!value)}
-      >
-        <span className="tv-settings-toggle-knob" />
-        <span className="sr-only">{value ? 'Bật' : 'Tắt'}</span>
-      </button>
-    </div>
-  );
 
   return (
     <div

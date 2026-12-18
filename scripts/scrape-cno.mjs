@@ -70,7 +70,7 @@ async function run() {
     const stylesheets = Array.from(document.styleSheets).map(s => {
       try {
         return Array.from(s.cssRules).map(r => r.cssText).join('\n');
-      } catch (e) {
+      } catch {
         return `Cross-origin: ${s.href}`;
       }
     });

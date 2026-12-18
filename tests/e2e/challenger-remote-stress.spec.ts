@@ -36,7 +36,7 @@ test.describe('Challenger 2: 10-foot UI Remote Navigation & Layout Stress Verifi
 
     expect(interactiveElements.length).toBeGreaterThan(0);
 
-    const violations: any[] = [];
+    const violations: Array<{ element: (typeof interactiveElements)[number]; reason: string }> = [];
     for (const el of interactiveElements) {
       if (el.tvFocusable !== 'true') {
         violations.push({ element: el, reason: 'Missing or invalid data-tv-focusable' });

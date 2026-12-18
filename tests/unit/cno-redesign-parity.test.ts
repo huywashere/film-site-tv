@@ -38,7 +38,7 @@ export function resolveCardVariantConfig(
   const resolved = resolveRailVariant({
     id: normVariant,
     title: normVariant,
-    variant: normVariant as any,
+    variant: normVariant as CnoCardVariant,
     items: [],
   });
 
