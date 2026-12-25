@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import Hls from "hls.js";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPngFragmentLoader } from "./png-fragment-loader";
 import { tvStorage } from "../../data/tv-storage";
 import type { TvPlaybackItem } from "../../types/playback";
 
@@ -181,6 +182,11 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
 
   const progressCallback = useRef(onProgress);
   useEffect(() => { progressCallback.current = onProgress; }, [onProgress]);
+  // The parent passes a new "change source" function on every render (e.g.
+  // each time watch progress is saved). Reading it through a ref keeps the
+  // stream from being torn down and reloaded from the start each time.
+  const sourcesCallback = useRef(onSources);
+  useEffect(() => { sourcesCallback.current = onSources; }, [onSources]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -304,7 +310,19 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
         lowLatencyMode: false,
         abrBandWidthFactor: 0.95,
         abrBandWidthUpFactor: 0.85,
+        // Start from a realistic home-broadband guess instead of the lowest
+        // quality, and never fetch more pixels than the screen shows (a 720p
+        // TV box decoding 1080p is the usual cause of stutter).
+        abrEwmaDefaultEstimate: 5_000_000,
+        capLevelToPlayerSize: true,
+        // Ride out a slow or missing segment instead of stopping the film.
+        fragLoadingMaxRetry: 4,
+        manifestLoadingMaxRetry: 3,
+        levelLoadingMaxRetry: 4,
         backBufferLength: 30,
+        // VSMov and TikTok-hosted streams wrap each segment in a PNG.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        fLoader: createPngFragmentLoader(Hls.DefaultConfig.loader) as any,
       });
 
       hlsRef.current = hls;
@@ -335,9 +353,9 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
         if (data.fatal) {
           if (++recoveries > 1) {
             // Auto failover nếu có callback chọn nguồn khác
-            if (onSources) {
+            if (sourcesCallback.current) {
               setPlaybackError('Nguồn phát bị gián đoạn. Đang mở danh sách nguồn thay thế...');
-              window.setTimeout(() => onSources(), 1200);
+              window.setTimeout(() => sourcesCallback.current?.(), 1200);
             } else {
               setPlaybackError('Nguồn phát đang gián đoạn. Hãy thử lại hoặc chọn nguồn khác.');
             }
@@ -438,7 +456,7 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
         nativeAudioTracks.removeEventListener?.('addtrack', nativeChangeHandler);
       }
     };
-  }, [currentEpisode, triggerOsd, retry, onSources]);
+  }, [currentEpisode, triggerOsd, retry]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -481,13 +499,17 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
     const onTimeUpdate = () => {
       const cur = video.currentTime;
       const dur = video.duration;
-      setCurrentTime(cur);
+      // timeupdate fires about four times a second; re-rendering the whole
+      // player that often made clicks and remote presses lag on TV boxes.
+      // The clock only shows whole seconds, so update once per second.
+      setCurrentTime((previous) => (Math.floor(previous) === Math.floor(cur) ? previous : cur));
 
       // Buffer percentage calculation
       if (video.buffered.length > 0 && dur > 0) {
         for (let i = 0; i < video.buffered.length; i++) {
           if (video.buffered.start(i) <= cur && cur <= video.buffered.end(i)) {
-            setBufferedPercent((video.buffered.end(i) / dur) * 100);
+            const percent = Math.round((video.buffered.end(i) / dur) * 200) / 2;
+            setBufferedPercent((previous) => (previous === percent ? previous : percent));
             break;
           }
         }
@@ -573,7 +595,9 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
     triggerOsd();
   }, [triggerOsd]);
 
-  // Action: Seek relative seconds
+  // Action: Seek relative seconds. Presses in quick succession add up, and the
+  // label shows the total ("+30s"), as on the big streaming apps.
+  const seekTotalRef = useRef(0);
   const seekRelative = useCallback(
     (seconds: number) => {
       const video = videoRef.current;
@@ -583,16 +607,19 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
       video.currentTime = newTime;
       setCurrentTime(newTime);
 
+      const sameDirection = Math.sign(seekTotalRef.current) === Math.sign(seconds);
+      seekTotalRef.current = (sameDirection ? seekTotalRef.current : 0) + seconds;
       setSeekFeedback({
-        direction: seconds > 0 ? "forward" : "rewind",
+        direction: seekTotalRef.current > 0 ? "forward" : "rewind",
         time: newTime,
-        seconds: Math.abs(seconds),
+        seconds: Math.abs(seekTotalRef.current),
       });
 
       if (seekTimerRef.current) window.clearTimeout(seekTimerRef.current);
       seekTimerRef.current = window.setTimeout(() => {
+        seekTotalRef.current = 0;
         setSeekFeedback(null);
-      }, 900);
+      }, 1100);
 
       triggerOsd();
     },
@@ -695,29 +722,25 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
         return;
       }
 
-      // Handle Arrow Left (Rewind 10s or navigate)
-      if (key === "ArrowLeft") {
+      // Arrow Left / Right: seek when the controls are hidden or the progress
+      // bar has focus (otherwise they move between buttons). Holding the key
+      // seeks in 30s steps.
+      if (key === "ArrowLeft" || key === "ArrowRight") {
         const active = document.activeElement as HTMLElement | null;
         if (showDrawer || showNextPip || showTracks) return;
-        if (isOsdVisible && active && active.dataset.tvFocusable === "true") {
+        const onProgressBar = active?.dataset.focusId === "player-progress";
+        if (isOsdVisible && active && active.dataset.tvFocusable === "true" && !onProgressBar) {
           return;
         }
         event.preventDefault();
         event.stopPropagation();
-        seekRelative(-10);
-        return;
-      }
-
-      // Handle Arrow Right (Forward 10s or navigate)
-      if (key === "ArrowRight") {
-        const active = document.activeElement as HTMLElement | null;
-        if (showDrawer || showNextPip || showTracks) return;
-        if (isOsdVisible && active && active.dataset.tvFocusable === "true") {
-          return;
+        const step = event.repeat ? 30 : 10;
+        seekRelative(key === "ArrowRight" ? step : -step);
+        // Seeking shows the controls; put focus on the progress bar so the
+        // next presses keep seeking instead of moving between buttons.
+        if (!onProgressBar) {
+          window.requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-focus-id='player-progress']")?.focus());
         }
-        event.preventDefault();
-        event.stopPropagation();
-        seekRelative(10);
         return;
       }
 
@@ -778,7 +801,8 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
   }, [showNextPip]);
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const canSkipIntro = currentTime >= 5 && currentTime < SKIP_INTRO_TARGET_SEC;
+  // Series have an opening worth skipping; a film's first minutes are the film.
+  const canSkipIntro = item.episodes.length > 1 && currentTime >= 5 && currentTime < SKIP_INTRO_TARGET_SEC;
 
   const selectAudioTrack = (trackId: number) => {
     setCurrentAudioTrackId(trackId);
@@ -862,16 +886,23 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
       )}
 
       {/* Seek Scrub Tooltip */}
+      {/* Seek: a soft round badge on the side being sought towards, like the
+          big streaming apps. Re-keyed on each press so it pops again. */}
       {seekFeedback && (
-        <div className="tv-player__seek-tooltip" aria-hidden="true">
-          {seekFeedback.direction === "forward" ? (
-            <ArrowClockwise weight="bold" />
-          ) : (
-            <ArrowCounterClockwise weight="bold" />
-          )}
-          <span>
-            {seekFeedback.direction === "forward" ? "+10s" : "-10s"} • {formatTime(seekFeedback.time)}
-          </span>
+        <div
+          key={`${seekFeedback.direction}-${seekFeedback.seconds}`}
+          className={`tv-player__seek-tooltip tv-player__seek-tooltip--${seekFeedback.direction}`}
+          aria-hidden="true"
+        >
+          <div className="tv-player__seek-ring">
+            {seekFeedback.direction === "forward" ? (
+              <ArrowClockwise weight="regular" />
+            ) : (
+              <ArrowCounterClockwise weight="regular" />
+            )}
+            <span className="tv-player__seek-seconds">{seekFeedback.seconds}</span>
+          </div>
+          <span className="tv-player__seek-time">{formatTime(seekFeedback.time)}</span>
         </div>
       )}
 
@@ -879,7 +910,12 @@ export function TvPlayer({ item, initialEpisodeIndex = 0, onClose, onSources, on
       <div
         className={`tv-player__osd ${isOsdVisible ? "tv-player__osd--visible" : ""}`}
         style={currentEpisode?.sourceKind === 'embed' ? {display: 'none'} : undefined}
-        onClick={triggerOsd}
+        onClick={(event) => {
+          // The visible controls cover the picture: a click on the picture
+          // itself (not a button) must still play/pause, as on the website.
+          if (event.target === event.currentTarget) togglePlay();
+          else triggerOsd();
+        }}
       >
         {/* Top Header */}
         <header className="tv-player__header">

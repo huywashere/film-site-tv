@@ -1,5 +1,5 @@
 import { Backspace, MagnifyingGlass, Microphone, Trash } from '@phosphor-icons/react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 type OnScreenKeyboardProps = {
   value: string;
@@ -53,20 +53,31 @@ export function OnScreenKeyboard({
     () => typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window),
   );
 
+  // Build on the latest text, not the last rendered one: quick presses on a
+  // remote arrive before React re-renders, and each one dropped the previous.
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+  }, [value]);
+  const update = (next: string) => {
+    latest.current = next;
+    onChange(next);
+  };
+
   const handleKeyClick = (char: string) => {
-    onChange(value + char);
+    update(latest.current + char);
   };
 
   const handleBackspace = () => {
-    onChange(value.slice(0, -1));
+    update(latest.current.slice(0, -1));
   };
 
   const handleClear = () => {
-    onChange('');
+    update('');
   };
 
   const handleSpace = () => {
-    onChange(value + ' ');
+    update(latest.current + ' ');
   };
 
   const handleVoiceSearch = () => {
@@ -191,7 +202,7 @@ export function OnScreenKeyboard({
             data-focus-row={focusRowOffset + 2 + KEYBOARD_ROWS.length}
             onClick={handleSpace}
           >
-            DẤU CÁCH
+            Dấu cách
           </button>
           <button
             type="button"

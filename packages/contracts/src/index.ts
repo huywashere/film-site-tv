@@ -28,6 +28,8 @@ export type MovieSummary = {
 
 export type HeroFeature = MovieSummary & {
   description: string;
+  /** Title artwork chosen in the admin's Hero Banners; shown instead of the text title. */
+  titleLogo?: ImageAsset;
   durationLabel?: string;
   genres: string[];
 };
@@ -44,6 +46,8 @@ export type HomeSection = {
 
 export type TvHomePayload = {
   hero: HeroFeature;
+  /** Hero Banners chosen in the admin, in order; the TV hero rotates through them. */
+  heroes?: HeroFeature[];
   sections: HomeSection[];
   generatedAt: string;
 };

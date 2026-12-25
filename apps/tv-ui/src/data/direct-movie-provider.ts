@@ -1,9 +1,12 @@
 import type { HeroFeature, HomeSection, MovieSummary, PersonCredit, TvDetail, TvHomePayload, TvServer, TvServerEpisode, TvSource } from '@netphim/tv-contracts';
 import { TvApiError } from '@netphim/tv-api-client';
 import { tvClient } from './tv-client';
+import { isDirectServer } from './server-groups';
 import { fetchTmdbArtwork, fetchTmdbCredits, type TmdbPersonCredit } from './tmdb-service';
 
-let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL && window.location.protocol !== 'file:';
+// Packaged apps (Android file://, Samsung/LG app URLs) always talk to the API.
+const isPackagedApp = !/^https?:$/.test(window.location.protocol);
+let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL && !isPackagedApp;
 let lastProbeTime = 0;
 const PROBE_INTERVAL_MS = 30_000;
 
@@ -797,7 +800,13 @@ async function tryBackend<T>(
   signal: AbortSignal | undefined,
   call: (signal: AbortSignal) => Promise<T>,
 ): Promise<BackendAttempt<T>> {
-  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL) || window.location.protocol === 'file:';
+  // The APK (file://) and builds with VITE_API_BASE_URL talk to the API. The
+  // Vite dev/preview servers proxy /api to it too, so use it there as well:
+  // otherwise local testing only ever saw the KKPhim/NguonC fallback (which
+  // misses titles whose KKPhim slug differs) and none of FP, VSMov or bilingual.
+  const servedByVite = import.meta.env.DEV || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+  const hasConfiguredBackend =
+    Boolean(import.meta.env.VITE_API_BASE_URL) || isPackagedApp || servedByVite;
   if (!hasConfiguredBackend) return { ok: false };
   if (signal?.aborted) throw abortError();
   const now = Date.now();
@@ -854,15 +863,28 @@ export async function getSmartCatalog(
   return directMovieProvider.getCatalog(kind, query, page, signal);
 }
 
+/**
+ * Every server stays on offer: the embed-only ones (NguonC's streamc.xyz,
+ * for example) are often the only Thuyết minh or Song ngữ version, and they
+ * play in the provider's own player. Direct (HLS/file) servers come first,
+ * because they play in our player (ExoPlayer in the app) and start fastest.
+ */
+export function preferDirectServers(detail: TvDetail): TvDetail {
+  const servers = Array.isArray(detail.servers) ? detail.servers : [];
+  const direct = servers.filter(isDirectServer);
+  if (direct.length === 0 || direct.length === servers.length) return detail;
+  return { ...detail, servers: [...direct, ...servers.filter((server) => !isDirectServer(server))] };
+}
+
 export async function getSmartDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
   const attempt = await tryBackend(BACKEND_DETAIL_TIMEOUT_MS, signal, (backendSignal) =>
     tvClient.getDetail(slug, backendSignal),
   );
   if (attempt.ok && Array.isArray(attempt.value.servers) && attempt.value.servers.length > 0) {
-    return attempt.value;
+    return preferDirectServers(attempt.value);
   }
 
-  return directMovieProvider.getDetail(slug, signal);
+  return preferDirectServers(await directMovieProvider.getDetail(slug, signal));
 }
 
 export async function getRelatedMovies(

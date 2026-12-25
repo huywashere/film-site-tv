@@ -13,10 +13,9 @@ if (!fs.existsSync(source)) {
   process.exit(1);
 }
 
+// Samsung and LG packages are built by scripts/package-tv-platforms.mjs.
 const targets = [
   path.join(root, 'platforms', 'android-tv', 'app', 'src', 'main', 'assets', 'dist'),
-  path.join(root, 'platforms', 'samsung-tizen', 'dist'),
-  path.join(root, 'platforms', 'lg-webos', 'dist'),
 ];
 
 for (const target of targets) {

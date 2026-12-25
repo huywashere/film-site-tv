@@ -18,16 +18,10 @@ if (!match || !match[1]) {
 
 const imageBuffer = Buffer.from(match[1], 'base64');
 
-// Ghi vào Samsung Tizen
-const tizenIcon = path.join(root, 'platforms', 'samsung-tizen', 'icon.png');
-fs.writeFileSync(tizenIcon, imageBuffer);
-console.log(`✓ Tạo icon cho Tizen: ${tizenIcon}`);
-
-// Ghi vào LG webOS
-const webosDir = path.join(root, 'platforms', 'lg-webos');
-fs.writeFileSync(path.join(webosDir, 'icon.png'), imageBuffer);
-fs.writeFileSync(path.join(webosDir, 'largeIcon.png'), imageBuffer);
-console.log(`✓ Tạo icon cho LG webOS`);
+// Samsung (platforms/samsung-tizen/icon.png, 512×423) and LG
+// (platforms/lg-webos/icon.png 80×80, largeIcon.png 130×130) need real PNG
+// files at those sizes; this logo is WebP, so they are kept as committed
+// PNGs and not written here.
 
 // Ghi vào Android TV res/drawable
 const androidRes = path.join(root, 'platforms', 'android-tv', 'app', 'src', 'main', 'res', 'drawable');

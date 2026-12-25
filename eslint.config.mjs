@@ -5,7 +5,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/coverage/**"] },
+  // platforms/*/build and out: Samsung / LG packages made from the built app.
+  { ignores: ["**/dist/**", "**/coverage/**", "platforms/*/build/**", "platforms/*/out/**"] },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {

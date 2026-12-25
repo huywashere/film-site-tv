@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MovieSummary } from '@netphim/tv-contracts';
-import { ArrowLeft, ArrowsDownUp, CalendarBlank, Funnel, Sparkle, Trash } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsDownUp, CalendarBlank, Funnel, Trash } from '@phosphor-icons/react';
 import { getSmartCatalog } from '../data/direct-movie-provider';
+import { uniqueMovies } from '../data/unique-movies';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { MovieCard } from './movie-card';
 import { OnScreenKeyboard } from './on-screen-keyboard';
@@ -40,6 +41,9 @@ const YEAR_FILTERS = [
 ];
 
 type SortOption = 'latest' | 'views' | 'rating';
+
+// Keep in step with .tv-search-grid's columns (web-match.css).
+const SEARCH_COLUMNS = 5;
 
 const SORT_OPTIONS: { id: SortOption; label: string }[] = [
   { id: 'latest', label: 'Mới nhất' },
@@ -118,11 +122,12 @@ export function CatalogPanel({
 
   // Lọc và sắp xếp cục bộ theo Thể loại, Quốc gia, Năm phát hành và Tiêu chí sắp xếp
   const displayedItems = useMemo(() => {
+    const unique = uniqueMovies(items);
     if (search) {
-      return items;
+      return unique;
     }
 
-    let result = items;
+    let result = unique;
 
     if (selectedGenre !== 'Tất cả' || selectedCountry !== 'Tất cả' || selectedYear !== 'Tất cả') {
       result = result.filter((item) => {
@@ -196,10 +201,6 @@ export function CatalogPanel({
 
           <div className="tv-catalog-title-wrap">
             <h1 className="tv-catalog-title">{title}</h1>
-            <span className="tv-catalog-ribbon">
-              <Sparkle weight="fill" />
-              <span>FLEXPHIM COLLECTION</span>
-            </span>
           </div>
         </header>
 
@@ -236,7 +237,14 @@ export function CatalogPanel({
             <div className="tv-search-results-col">
               <div className="tv-search-results-header">
                 <span className="tv-search-count">
-                  {query ? `Kết quả cho "${query}": ${displayedItems.length} phim` : 'Phim thịnh hành đề xuất'}
+                  {query ? (
+                    <>
+                      Kết quả cho <strong>“{query}”</strong>
+                      {!loading && <span className="tv-search-count__n">{displayedItems.length} phim</span>}
+                    </>
+                  ) : (
+                    'Gợi ý cho bạn'
+                  )}
                 </span>
               </div>
 
@@ -269,13 +277,15 @@ export function CatalogPanel({
                 </div>
               )}
 
+              {/* While a new search loads, hide the previous list instead of
+                  showing it under the new query. */}
               <div className="tv-catalog-grid tv-search-grid">
-                {displayedItems.map((movie, index) => (
+                {(loading && page === 1 ? [] : displayedItems).map((movie, index) => (
                   <div key={movie.id} className={`tv-catalog-card-wrap${onRemove ? ' tv-catalog-card-wrap--removable' : ''}`}>
                     <MovieCard
                       movie={movie}
                       focusId={`catalog-${index}`}
-                      focusRow={10 + Math.floor(index / 4)}
+                      focusRow={10 + Math.floor(index / SEARCH_COLUMNS)}
                       onSelect={onSelect}
                     />
                     {onRemove && (
@@ -284,7 +294,7 @@ export function CatalogPanel({
                         className="tv-catalog-remove-btn"
                         data-tv-focusable="true"
                         data-focus-id={`catalog-remove-${index}`}
-                        data-focus-row={10 + Math.floor(index / 4)}
+                        data-focus-row={10 + Math.floor(index / SEARCH_COLUMNS)}
                         aria-label={`Xóa ${movie.title}`}
                         onClick={() => onRemove(movie.id)}
                       >
@@ -302,7 +312,7 @@ export function CatalogPanel({
                     className="secondary-button tv-btn-load-more"
                     data-tv-focusable="true"
                     data-focus-id="catalog-more"
-                    data-focus-row={10 + Math.ceil(displayedItems.length / 4) + 1}
+                    data-focus-row={10 + Math.ceil(displayedItems.length / SEARCH_COLUMNS) + 1}
                     onClick={() => setPage((value) => value + 1)}
                   >
                     Xem thêm kết quả

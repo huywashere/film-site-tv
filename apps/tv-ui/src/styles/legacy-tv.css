@@ -1,0 +1,36 @@
+/*
+ * Older TV browsers (Samsung 2022 = Chromium 85, LG 2022 = Chromium 87) lack
+ * `aspect-ratio`. Without it posters and thumbnails collapse, so they get the
+ * classic padding box instead; newer TVs skip this block entirely.
+ */
+@supports not (aspect-ratio: 1 / 1) {
+  .movie-card__artwork,
+  .skeleton__card {
+    height: 0;
+    padding-top: 150%;
+  }
+
+  .movie-card--top10 .movie-card__artwork,
+  .movie-card--landscape .movie-card__artwork,
+  .tv-episode-card-thumb,
+  .tv-player__ep-thumb {
+    height: 0;
+    padding-top: 56.25%;
+  }
+
+  .movie-card__artwork > img,
+  .movie-card__artwork > picture,
+  .movie-card__artwork > .movie-card__fallback,
+  .tv-episode-card-thumb > img,
+  .tv-player__ep-thumb > img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .movie-card--split {
+    min-height: 220px;
+  }
+}

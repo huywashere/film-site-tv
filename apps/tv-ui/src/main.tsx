@@ -12,7 +12,12 @@ import "./styles/player.css";
 import "./styles/web-parity.css";
 import "./styles/cinema-showcase.css";
 import "./styles/web-match.css";
+import "./styles/legacy-tv.css";
 import { tvStorage } from "./data/tv-storage";
+import { installTvPlatform } from "./platform/tv-platform";
+
+// Samsung / LG remote keys and app exit; nothing changes on Android TV.
+installTvPlatform();
 
 // Apply persisted Lite Mode on startup (before first paint)
 const { liteMode } = tvStorage.getSettings();

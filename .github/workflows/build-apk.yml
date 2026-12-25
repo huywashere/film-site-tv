@@ -49,6 +49,26 @@ jobs:
       - name: Synchronize Web Assets to Android TV
         run: pnpm sync:android
 
+      # Same TV app for Samsung and LG. The LG .ipk installs on a TV in
+      # Developer Mode; the Samsung project still needs signing with the
+      # owner's Samsung certificate in Tizen Studio (platforms/samsung-tizen/README.md).
+      - name: Package for LG webOS and Samsung Tizen
+        env:
+          TV_APP_VERSION: 1.0.${{ github.run_number }}
+        run: |
+          node scripts/package-tv-platforms.mjs
+          mkdir -p smart-tv-output
+          cp platforms/lg-webos/out/*.ipk smart-tv-output/FlexPhim-TV-LG.ipk
+          (cd platforms/samsung-tizen/build && zip -qr ../../../smart-tv-output/FlexPhim-TV-Samsung-project.zip .)
+          ls -lh smart-tv-output/
+
+      - name: Upload Samsung / LG packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlexPhim-TV-SmartTV
+          path: smart-tv-output/
+          if-no-files-found: error
+
       - name: Restore release signing key
         env:
           TV_KEYSTORE_BASE64: ${{ secrets.TV_KEYSTORE_BASE64 }}
@@ -72,6 +92,10 @@ jobs:
           echo "TV_UPDATE_CHANNEL=${CHANNEL}" >> "$GITHUB_ENV"
           echo "TV_UPDATE_MANIFEST_URL=https://github.com/${CHANNEL}/releases/latest/download/latest.json" >> "$GITHUB_ENV"
           echo "In-app updates read from ${CHANNEL}."
+
+      - name: Run Android unit tests
+        working-directory: platforms/android-tv
+        run: gradle testReleaseUnitTest --no-daemon --stacktrace
 
       - name: Build installable beta APK with Gradle
         working-directory: platforms/android-tv
@@ -110,15 +134,20 @@ jobs:
           path: release-output/FlexPhim-TV.apk
           if-no-files-found: error
 
+      # Only main publishes. A run started by hand on another branch (to try a
+      # build on a TV) just leaves the APK as the artifact above, so it is never
+      # offered to viewers as an update.
       - name: Publish beta download
+        if: ${{ github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f "$RUNNER_TEMP/flexphim-tv.jks" ]; then
             # Signed with the fixed key: becomes "latest", so TVs see it as an update.
             gh release create "tv-beta-${GITHUB_RUN_NUMBER}" release-output/FlexPhim-TV.apk release-output/latest.json \
+              smart-tv-output/FlexPhim-TV-LG.ipk smart-tv-output/FlexPhim-TV-Samsung-project.zip \
               --title "FlexPhim TV beta ${GITHUB_RUN_NUMBER}" \
-              --notes "Bản cài FlexPhim TV cho Android TV / Google TV / Fire TV. Cài đè lên bản trước được; các bản sau app tự báo cập nhật. TV Samsung và LG không dùng được file APK." \
+              --notes "FlexPhim-TV.apk: Android TV / Google TV / Fire TV (cài đè lên bản trước được; các bản sau app tự báo cập nhật). FlexPhim-TV-LG.ipk: TV LG 2022+ ở chế độ Developer Mode. FlexPhim-TV-Samsung-project.zip: TV Samsung 2022+, cần ký bằng chứng chỉ Samsung trong Tizen Studio." \
               --latest
           else
             # A throwaway signature cannot install over the viewer's app: publish it as
@@ -130,7 +159,7 @@ jobs:
           fi
 
       - name: Publish update to the public releases repo
-        if: ${{ vars.TV_PUBLIC_RELEASES_REPO != '' }}
+        if: ${{ vars.TV_PUBLIC_RELEASES_REPO != '' && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ secrets.TV_RELEASES_TOKEN }}
           PUBLIC_REPO: ${{ vars.TV_PUBLIC_RELEASES_REPO }}

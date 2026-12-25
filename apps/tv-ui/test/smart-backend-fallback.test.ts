@@ -36,6 +36,24 @@ beforeEach(() => {
   vi.spyOn(mod.directMovieProvider, 'getDetail').mockResolvedValue(directDetail as never);
 });
 
+describe('preferDirectServers', () => {
+  const server = (id: string, kinds: string[]) => ({
+    id,
+    label: id,
+    episodes: [{ key: '1', title: 'Tập 1', sources: kinds.map((kind, i) => ({ id: `${id}-${i}`, kind, url: `https://x/${id}` })) }],
+  });
+
+  it('keeps embed-only servers but puts the direct ones first', () => {
+    const detail = { slug: 'p', servers: [server('nc', ['embed']), server('kk', ['hls', 'embed']), server('tm', ['embed'])] };
+    expect(mod.preferDirectServers(detail as never).servers.map((s) => s.id)).toEqual(['kk', 'nc', 'tm']);
+  });
+
+  it('keeps embeds when they are all the movie has', () => {
+    const detail = { slug: 'p', servers: [server('nc', ['embed']), server('nc2', ['embed'])] };
+    expect(mod.preferDirectServers(detail as never).servers).toHaveLength(2);
+  });
+});
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();

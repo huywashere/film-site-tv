@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MovieSummary, PersonCredit, TvDetail, TvHistory, TvServer } from '@netphim/tv-contracts';
-import { ArrowLeft, BookmarkSimple, Check, Play, User } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowSquareOut, BookmarkSimple, Check, Play, User } from '@phosphor-icons/react';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { optimizeImageUrl } from '../data/image-optimizer';
 import { getRelatedMovies } from '../data/direct-movie-provider';
 import { MovieCard } from './movie-card';
+import { groupServers, isDirectServer, serverChip, serverName } from '../data/server-groups';
 
 export function MovieDetail({
   movie,
@@ -24,7 +25,11 @@ export function MovieDetail({
   onSelectPerson?: (name: string, role: 'actor' | 'director') => void;
 }) {
   useTvOverlayTrap(onClose);
-  const [serverId, setServerId] = useState(movie.servers[0]?.id);
+  const groups = useMemo(() => groupServers(movie.servers), [movie.servers]);
+  // Open on a server that plays in our own player when there is one.
+  const [serverId, setServerId] = useState(
+    groups.flatMap((group) => group.servers).find(isDirectServer)?.id ?? groups[0]?.servers[0]?.id ?? movie.servers[0]?.id,
+  );
   const [saved, setSaved] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
   const [fetchedRelated, setFetchedRelated] = useState<MovieSummary[]>([]);
@@ -60,8 +65,12 @@ export function MovieDetail({
           ...(movie.actors || []).map((a) => ({ name: a, role: 'actor' as const })),
         ];
 
+  const activeGroup = groups.find((group) => group.servers.some((item) => item.id === server?.id)) ?? groups[0];
+
+  // Focus rows: 2 = language tabs, 3 = sources in that language, 4+ = episodes.
+  const EPISODE_ROW = 4;
   const epRows = server && server.episodes.length > 0 ? Math.ceil(server.episodes.length / 8) : 0;
-  const castRow = 3 + epRows;
+  const castRow = EPISODE_ROW + epRows;
   const relatedRow = castRow + 1;
 
   // Check if there is an in-progress episode
@@ -186,33 +195,68 @@ export function MovieDetail({
         {/* Server & Source Selection */}
         {movie.servers.length > 0 && (
           <div className="tv-detail-section tv-sources-section">
-            <h2 className="tv-section-title">
-              <span>Nguồn Phát & Bản Dịch</span>
-              <small className="tv-section-subtitle">
-                {movie.servers.length} nguồn khả dụng · Chọn nguồn ổn định nhất
-              </small>
-            </h2>
+            {/* Two aligned rows: the language (a segmented control), then the
+                sources that offer it as short codes (KK, NC, VS…). */}
+            <div className="tv-source-picker">
+              <div className="tv-source-picker__row">
+                <span className="tv-source-picker__label">Bản dịch</span>
+                <div className="tv-segment" role="tablist" aria-label="Bản dịch">
+                  {groups.map((group) => {
+                    const isSelected = group.kind === activeGroup?.kind;
+                    return (
+                      <button
+                        key={group.kind}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        className={`tv-segment__item${isSelected ? ' is-active' : ''}`}
+                        data-tv-focusable="true"
+                        data-focus-id={`audio-${group.kind}`}
+                        data-focus-row="2"
+                        onClick={() => { if (group.servers[0]) setServerId(group.servers[0].id); }}
+                      >
+                        {group.label}
+                        <span className="tv-segment__count">{group.servers.length}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            <div className="tv-source-tabs">
-              {movie.servers.map((item) => {
-                const isSelected = item.id === serverId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`secondary-button tv-source-pill ${isSelected ? 'is-active' : ''}`}
-                    aria-pressed={isSelected}
-                    aria-label={item.label}
-                    data-tv-focusable="true"
-                    data-focus-id={`source-${item.id}`}
-                    data-focus-row="2"
-                    onClick={() => setServerId(item.id)}
-                  >
-                    <span className="tv-source-pill-label">{item.label}</span>
-                    <span className="tv-source-pill-badge">{item.provider}</span>
-                  </button>
-                );
-              })}
+              {activeGroup && (
+                <div className="tv-source-picker__row">
+                  <span className="tv-source-picker__label">Nguồn</span>
+                  <div className="tv-chip-row">
+                    {activeGroup.servers.map((item) => {
+                      const isSelected = item.id === server?.id;
+                      const chip = serverChip(item, activeGroup);
+                      const external = !isDirectServer(item);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`tv-chip${isSelected ? ' is-active' : ''}`}
+                          aria-pressed={isSelected}
+                          aria-label={`${activeGroup.label} · ${serverName(item, activeGroup)}${external ? ' · trình phát của nguồn' : ''}`}
+                          data-tv-focusable="true"
+                          data-focus-id={`source-${item.id}`}
+                          data-focus-row="3"
+                          onClick={() => setServerId(item.id)}
+                        >
+                          <span className="tv-chip__code">{chip.code}</span>
+                          {chip.detail && <span className="tv-chip__detail">{chip.detail}</span>}
+                          {external && <ArrowSquareOut className="tv-chip__external" weight="bold" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {activeGroup.servers.some((item) => !isDirectServer(item)) && (
+                    <span className="tv-source-picker__hint">
+                      <ArrowSquareOut weight="bold" aria-hidden="true" /> phát bằng trình phát của nguồn
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -222,7 +266,9 @@ export function MovieDetail({
           <div className="tv-detail-section tv-episodes-section">
             <h2 className="tv-section-title">
               <span>Danh Sách Tập Phim</span>
-              <small className="tv-section-subtitle">{server.label} · {server.episodes.length} tập</small>
+              <small className="tv-section-subtitle">
+                {activeGroup ? `${activeGroup.label} · ${serverName(server, activeGroup)}` : server.label} · {server.episodes.length} tập
+              </small>
             </h2>
 
             <div className="tv-episode-rail">
@@ -235,7 +281,7 @@ export function MovieDetail({
                     className={`tv-episode-card${isCurrentEp ? ' is-active' : ''}`}
                     data-tv-focusable="true"
                     data-focus-id={`detail-${episode.id}`}
-                    data-focus-row={3 + Math.floor(index / 8)}
+                    data-focus-row={EPISODE_ROW + Math.floor(index / 8)}
                     onClick={() => onPlay(server, index)}
                   >
                     <div className="tv-episode-card-thumb">

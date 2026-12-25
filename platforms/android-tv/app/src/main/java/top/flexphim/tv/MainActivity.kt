@@ -14,12 +14,17 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import org.json.JSONObject
+import top.flexphim.tv.player.NativePlayerBridge
+import top.flexphim.tv.player.NativePlayerSession
+import java.util.UUID
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private var lastBackPressTime: Long = 0
     private lateinit var updateChecker: UpdateChecker
+    private val nativeToken: String = UUID.randomUUID().toString()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,9 +81,21 @@ class MainActivity : Activity() {
             }
         }
 
+        // Native ExoPlayer for m3u8 sources. Android exposes this object to
+        // iframes too (provider embeds), so play requests must carry a token
+        // that only the app's own top-level page is given, after each load.
+        webView.addJavascriptInterface(NativePlayerBridge(this, nativeToken), "FlexPhimNative")
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 return false
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                if (url.startsWith("file:///android_asset/")) {
+                    view.evaluateJavascript("window.__flexphimNativeToken=${JSONObject.quote(nativeToken)};", null)
+                }
             }
         }
 
@@ -173,6 +190,14 @@ class MainActivity : Activity() {
         super.onResume()
         webView.onResume()
         if (::updateChecker.isInitialized) updateChecker.onResume()
+        // Back from the native player: hand its result (progress, or "retry in
+        // the web player") to the web app.
+        NativePlayerSession.takeResult()?.let { result ->
+            webView.evaluateJavascript(
+                "window.__flexphimNativeResult && window.__flexphimNativeResult(${JSONObject.quote(result)});",
+                null,
+            )
+        }
     }
 
     override fun onPause() {

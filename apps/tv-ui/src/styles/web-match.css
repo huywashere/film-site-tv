@@ -200,6 +200,104 @@ body,
   transform: scale(1.04);
 }
 
+/* Hero: show the artwork. Darken only behind the text (left) and where the
+   rails begin (bottom); the picture itself keeps its own brightness. */
+.hero__image {
+  filter: none !important;
+  image-rendering: auto;
+}
+
+.hero__veil {
+  background:
+    linear-gradient(90deg, rgba(9, 10, 15, 0.92) 0%, rgba(9, 10, 15, 0.7) 26%, rgba(9, 10, 15, 0.25) 50%, rgba(9, 10, 15, 0) 68%),
+    linear-gradient(0deg, #09090f 0%, rgba(9, 10, 15, 0.75) 12%, rgba(9, 10, 15, 0) 40%),
+    linear-gradient(180deg, rgba(9, 10, 15, 0.65) 0%, rgba(9, 10, 15, 0) 16%) !important;
+}
+
+.hero__title,
+.hero__original,
+.hero__description {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+/*
+ * Player panels: a live blur over a playing video re-blurs every frame, which
+ * Android TV GPUs can't keep up with (the play/pause pulse stuttered on each
+ * click). Solid dark panels look the same and cost nothing.
+ */
+.tv-player__center-pulse,
+.tv-player__next-pip,
+.tv-player__drawer-backdrop,
+.tv-settings-dialog,
+.tv-track-dialog {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.tv-player__center-pulse { background: rgba(0, 0, 0, 0.55) !important; }
+.tv-player__next-pip,
+.tv-settings-dialog,
+.tv-track-dialog { background: rgba(14, 14, 20, 0.96) !important; }
+.tv-player__drawer-backdrop { background: rgba(0, 0, 0, 0.7) !important; }
+
+/* Rotating banners: fade the new picture and text in. */
+.hero__image--enter { animation: hero-image-in 700ms ease both; }
+.hero__content { animation: hero-text-in 500ms ease both; }
+@keyframes hero-image-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hero-text-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Title artwork from the admin, sized like the website's hero logo. */
+.hero__title--logo {
+  margin: 0 0 12px;
+  line-height: 0;
+}
+.hero__logo {
+  display: block;
+  max-width: min(520px, 38vw);
+  max-height: 180px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.55));
+}
+
+/* Page dots sit at the hero's bottom-right, clear of the rail titles. */
+.hero__dots {
+  position: absolute;
+  right: 56px;
+  bottom: 96px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+.hero__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: width 300ms ease, background 300ms ease;
+}
+.hero__dot--active {
+  width: 28px;
+  background: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__image--enter,
+  .hero__content { animation: none; }
+}
+
+/* Icons follow the label colour: white on violet, dark when focused (white). */
+.primary-button svg,
+.secondary-button svg,
+.hero__btn-play svg,
+.tv-btn-play-hero svg {
+  color: currentColor !important;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 /* ── Cards & rails ────────────────────────────────────────── */
 .movie-card__artwork {
   box-shadow: none;
@@ -308,4 +406,270 @@ body,
   background: #1f2026;
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * Search screen: flat and quiet like the website. No boxed panel, no glow,
+ * no red key; one soft key colour and a white focused key.
+ * ------------------------------------------------------------------------- */
+.tv-catalog-showcase .tv-catalog-ambient-glow { display: none; }
+.tv-catalog-header { margin-bottom: 28px; }
+.tv-catalog-title { font-size: 40px; font-weight: 800; letter-spacing: -0.01em; }
+
+.tv-search-layout { grid-template-columns: 384px 1fr; gap: 56px; }
+
+.tv-osk-container {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 14px;
+}
+.tv-osk-search-bar {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  min-height: 60px;
+  padding: 10px 12px 10px 18px;
+}
+.tv-osk-search-icon { color: #a4a2b3; }
+.tv-osk-search-text { font-size: 20px; }
+.tv-osk-placeholder { color: #75737f; }
+.tv-osk-caret { background: #ffffff; }
+.tv-osk-action-btn {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: #c9c7d4;
+  padding: 9px;
+}
+
+.tv-osk-chips-row { gap: 8px; }
+.tv-osk-chip {
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-radius: 999px;
+  color: #d6d4e0;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 16px;
+}
+
+.tv-osk-grid, .tv-osk-row { gap: 6px; }
+.tv-osk-key,
+.tv-osk-backspace-key {
+  background: rgba(255, 255, 255, 0.06);
+  border: 0;
+  border-radius: 10px;
+  color: #ececf1;
+  font-size: 19px;
+  font-weight: 600;
+  height: 52px;
+}
+.tv-osk-key:hover { background: rgba(255, 255, 255, 0.1); }
+.tv-osk-space-key { font-size: 15px; letter-spacing: normal; }
+.tv-osk-key:focus,
+.tv-osk-chip:focus,
+.tv-osk-action-btn:focus {
+  background: #ffffff !important;
+  color: #09090f !important;
+  border-radius: 10px !important;
+  transform: scale(1.06);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+}
+.tv-osk-chip:focus { border-radius: 999px !important; }
+
+.tv-search-results-header { margin-bottom: 18px; }
+.tv-search-count { color: #ffffff; font-size: 22px; font-weight: 700; }
+.tv-search-count strong { font-weight: 800; }
+.tv-search-count__n { margin-left: 12px; color: #8e8b9d; font-size: 15px; font-weight: 500; }
+.tv-search-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 28px 18px !important;
+}
+.tv-search-empty { background: none; border: 0; color: #8e8b9d; }
+
+/* A film with no artwork shows its title on a plain tile. */
+.movie-card__fallback {
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  color: #6f6d7a;
+}
+.movie-card__fallback-title {
+  color: #c9c7d4;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Narrow search cards: "Vietsub" and the quality chip sit on nearly every film and collided with
+   the quality and IMDb chips; on a narrow card only the IMDb score stays. The second
+   line stays one line: year, then the original title cut with an ellipsis. */
+.tv-search-grid .movie-card__badge-sub,
+.tv-search-grid .movie-card__quality { display: none; }
+.tv-search-grid .movie-card__meta { flex-wrap: nowrap; min-width: 0; gap: 6px; }
+.tv-search-grid .movie-card__year,
+.tv-search-grid .movie-card__dot { flex-shrink: 0; }
+.tv-search-grid .movie-card__origin {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Detail: source picker (Bản dịch / Nguồn) ─────────────────────────────
+   Neutral greys; purple stays on the main Play button. Focus is the usual
+   TV focus: white with dark text. */
+.tv-source-picker {
+  display: grid;
+  gap: 14px;
+}
+
+.tv-source-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.tv-source-picker__label {
+  flex: 0 0 88px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.tv-source-picker__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.tv-source-picker__hint svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Segmented control: one track, the chosen language raised inside it. */
+.tv-segment {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tv-segment__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.tv-segment__count {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-segment__item.is-active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.tv-segment__item.is-active .tv-segment__count {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Source chips: short codes (KK, NC, VS…). */
+.tv-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.tv-chip__code {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.tv-chip__detail {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+.tv-chip__external {
+  width: 13px;
+  height: 13px;
+  opacity: 0.55;
+}
+
+.tv-chip.is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75);
+}
+
+.tv-segment__item:focus,
+.tv-segment__item:focus-visible,
+.tv-chip:focus,
+.tv-chip:focus-visible {
+  outline: none;
+  background: #ffffff;
+  color: #09090f;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: scale(1.06);
+}
+
+.tv-segment__item:focus .tv-segment__count,
+.tv-segment__item:focus-visible .tv-segment__count {
+  color: rgba(9, 9, 15, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-segment__item,
+  .tv-chip { transition: none; }
+  .tv-segment__item:focus,
+  .tv-chip:focus { transform: none; }
 }

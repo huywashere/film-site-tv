@@ -3,15 +3,16 @@
   "version": "1.0.0",
   "vendor": "FlexPhim",
   "type": "web",
-  "main": "dist/index.html",
+  "main": "index.html",
   "title": "FlexPhim TV",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
+  "bgColor": "#090A0E",
   "resolution": "1920x1080",
-  "handlesRelaunch": true,
+  "handlesRelaunch": false,
   "disableBackHistoryFilter": true,
-  "cursor": "auto",
   "requiredPermissions": [
     "internet"
-  ]
+  ],
+  "requiredACG": []
 }

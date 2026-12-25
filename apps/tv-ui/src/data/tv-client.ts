@@ -8,8 +8,13 @@ export const setTvAccessToken = (token?: string) => {
   tvStorage.setAccessToken(token);
 };
 
+// Packaged apps (Android file://, Samsung and LG app URLs) have no web origin
+// of their own: they call the production site.
+export const tvBaseUrl: string =
+  import.meta.env.VITE_API_BASE_URL || (/^https?:$/.test(window.location.protocol) ? window.location.origin : 'https://flexphim.top');
+
 export const tvClient = new TvApiClient({
-  baseUrl: import.meta.env.VITE_API_BASE_URL || (window.location.protocol === 'file:' ? 'https://flexphim.top' : window.location.origin),
+  baseUrl: tvBaseUrl,
   timeoutMs: 18_000,
   getAccessToken: () => accessToken || tvStorage.getAccessToken(),
 });

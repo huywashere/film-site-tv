@@ -56,6 +56,8 @@ export function MovieCard({
   }, [rawImageSrc, is16x9Backdrop]);
 
   const activeSrc = useFallbackDirect ? rawImageSrc : optimizedSrc;
+  // No artwork at all: show the title on a plain tile instead of an empty box.
+  const showFallback = imageFailed || !rawImageSrc;
 
   const handleImageError = () => {
     if (!useFallbackDirect && optimizedSrc !== rawImageSrc) {
@@ -90,9 +92,9 @@ export function MovieCard({
         aria-label={`Mở ${movie.title}`}
       >
         <span className="movie-card__split-poster">
-          {imageFailed ? (
+          {showFallback ? (
             <span className="movie-card__fallback" aria-hidden="true">
-              <ImageBroken />
+              <ImageBroken /><span className="movie-card__fallback-title">{movie.title}</span>
             </span>
           ) : (
             <img
@@ -162,9 +164,9 @@ export function MovieCard({
       >
         <span className="movie-card__artwork-wrapper">
           <span className="movie-card__artwork">
-            {imageFailed ? (
+            {showFallback ? (
               <span className="movie-card__fallback" aria-hidden="true">
-                <ImageBroken />
+                <ImageBroken /><span className="movie-card__fallback-title">{movie.title}</span>
               </span>
             ) : (
               <img
@@ -228,9 +230,9 @@ export function MovieCard({
       >
         <span className="movie-card__artwork-wrapper">
           <span className="movie-card__artwork">
-            {imageFailed ? (
+            {showFallback ? (
               <span className="movie-card__fallback" aria-hidden="true">
-                <ImageBroken />
+                <ImageBroken /><span className="movie-card__fallback-title">{movie.title}</span>
               </span>
             ) : (
               <img
@@ -302,9 +304,9 @@ export function MovieCard({
     >
       <span className="movie-card__artwork-wrapper">
         <span className="movie-card__artwork">
-          {imageFailed ? (
+          {showFallback ? (
             <span className="movie-card__fallback" aria-hidden="true">
-              <ImageBroken />
+              <ImageBroken /><span className="movie-card__fallback-title">{movie.title}</span>
             </span>
           ) : (
             <img

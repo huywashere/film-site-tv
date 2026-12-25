@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://flexphim.top/tv" version="1.0.0" viewmodes="maximized">
-    <tizen:application id="top.flexphim.tv" exec="dist/index.html" screen-orientation="landscape" package="top.flexphim.tv" required_version="5.0"/>
+<!--
+  Samsung Smart TV (Tizen) package. scripts/package-tv-platforms.mjs copies the
+  built TV app next to this file, sets version="..." for each build, and signs
+  the .wgt with your Samsung certificate profile (see README.md).
+  The package id must be exactly 10 letters/digits; the app id is "<package>.<name>".
+-->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://flexphim.top/tv" version="1.0.0" viewmodes="maximized">
+    <tizen:application id="FlexPhimTV.FlexPhim" package="FlexPhimTV" required_version="5.0"/>
+    <content src="index.html"/>
     <name>FlexPhim TV</name>
     <icon src="icon.png"/>
+    <feature name="http://tizen.org/feature/screen.size.all"/>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
-    <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
-    <tizen:profile name="tv"/>
+    <tizen:profile name="tv-samsung"/>
     <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto"/>
     <access origin="*" subdomains="true"/>
+    <tizen:allow-navigation>*</tizen:allow-navigation>
 </widget>

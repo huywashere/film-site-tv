@@ -3,4 +3,18 @@
         <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:colorBackground">#07080B</item>
     </style>
+
+    <!-- Dark dialogs in the native player (episode list, quality). AppCompat,
+         because Media3's track picker builds an AppCompat dialog when the
+         library is present. -->
+    <style name="Theme.FlexPhimTV.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="colorAccent">#7C3AED</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+    </style>
+
+    <!-- The native player opens on black, not the splash artwork. -->
+    <style name="Theme.FlexPhimTV.Player" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">#000000</item>
+    </style>
 </resources>

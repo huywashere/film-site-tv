@@ -68,9 +68,23 @@ android {
     }
 }
 
+// Media3 1.4.x is the last line that builds against compileSdk 34 and runs on
+// Android 5.0 (minSdk 21), which this app keeps for older TV boxes.
+val media3Version = "1.4.1"
+
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.leanback:leanback:1.0.0")
+
+    // Native player for m3u8 (HLS) sources: hardware decoding, quick seeking.
+    implementation("androidx.media3:media3-exoplayer:$media3Version")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
+    implementation("androidx.media3:media3-ui:$media3Version")
+    // Lets the remote's media keys, Google Assistant and the system's
+    // "now playing" controls drive the player.
+    implementation("androidx.media3:media3-session:$media3Version")
+
+    testImplementation("junit:junit:4.13.2")
 }
 

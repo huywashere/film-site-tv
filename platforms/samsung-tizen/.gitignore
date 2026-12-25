@@ -1,0 +1,6 @@
+# Built by scripts/package-tv-platforms.mjs
+build/
+out/
+dist/
+*.wgt
+*.ipk
