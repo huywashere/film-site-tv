@@ -19,6 +19,7 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private var lastBackPressTime: Long = 0
+    private lateinit var updateChecker: UpdateChecker
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,6 +84,10 @@ class MainActivity : Activity() {
 
         // Tải ứng dụng offline đóng gói sẵn trong thư mục assets
         webView.loadUrl("file:///android_asset/dist/index.html")
+
+        // Look for a newer APK a little after start-up so it never slows the first screen.
+        updateChecker = UpdateChecker(this)
+        webView.postDelayed({ updateChecker.checkInBackground() }, 8_000)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -167,6 +172,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        if (::updateChecker.isInitialized) updateChecker.onResume()
     }
 
     override fun onPause() {

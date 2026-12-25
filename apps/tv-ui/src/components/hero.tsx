@@ -1,5 +1,5 @@
 import type { HeroFeature } from "@netphim/tv-contracts";
-import { Info, Play, Sparkle } from "@phosphor-icons/react";
+import { Info, Play } from "@phosphor-icons/react";
 import { useState } from "react";
 import { optimizeImageUrl } from "../data/image-optimizer";
 
@@ -12,7 +12,6 @@ type HeroProps = {
 
 export function Hero({ hero, onAction, onPlay, activeSlide = 0 }: HeroProps) {
   const [useFallback, setUseFallback] = useState(false);
-  const matchScore = hero.matchScore ?? 98;
   const rank = hero.rank;
   const rawImageSrc = hero.backdrop?.src ?? hero.poster.src;
   const optimizedSrc = optimizeImageUrl(rawImageSrc, { width: 1280, quality: 85, format: 'webp' });
@@ -31,14 +30,13 @@ export function Hero({ hero, onAction, onPlay, activeSlide = 0 }: HeroProps) {
       <div className="hero__ambient-glow" />
 
       <div className="hero__content">
-        {/* Netflix / Apple TV Trending Ribbon */}
-        <div className="hero__ribbon">
-          <div className="hero__ribbon-badge">
-            <Sparkle weight="fill" size={12} />
-            <span>{rank ? `TOP ${rank} HÔM NAY` : "FLEXPHIM SPOTLIGHT"}</span>
+        {rank ? (
+          <div className="hero__ribbon">
+            <div className="hero__ribbon-badge">
+              <span>{`TOP ${rank} HÔM NAY`}</span>
+            </div>
           </div>
-          <span className="hero__ribbon-text">Trải nghiệm điện ảnh đỉnh cao</span>
-        </div>
+        ) : null}
 
         <h1 id="hero-title" className="hero__title">
           {hero.title}
@@ -46,28 +44,15 @@ export function Hero({ hero, onAction, onPlay, activeSlide = 0 }: HeroProps) {
 
         {hero.originalTitle && <p className="hero__original">{hero.originalTitle}</p>}
 
-        {/* Cno.to Frosted Glass Meta Pills */}
+        {/* Only real metadata, shown as small flat chips like the web hero. */}
         <div className="hero__metadata hero__meta-pills" aria-label="Thông số phim">
+          {hero.quality ? <span className="hero__meta-pill">{hero.quality}</span> : null}
+          {hero.year ? <span className="hero__meta-pill">{hero.year}</span> : null}
           {hero.rating ? (
-            <span className="hero__meta-pill hero__meta-pill--rating">
-              ⭐ {hero.rating.toFixed(1)}/10
-            </span>
+            <span className="hero__meta-pill hero__meta-pill--rating">★ {hero.rating.toFixed(1)}</span>
           ) : null}
-          <span className="hero__meta-pill hero__meta-pill--match">{matchScore}% Phù hợp</span>
-          {hero.year && (
-            <span className="hero__meta-pill hero__meta-pill--year">
-              📅 {hero.year}
-            </span>
-          )}
-          {hero.durationLabel && (
-            <span className="hero__meta-pill hero__meta-pill--duration">
-              ⏱ {hero.durationLabel}
-            </span>
-          )}
-          <span className="hero__meta-pill hero__meta-pill--tech">{hero.quality || "FHD 1080P"}</span>
-          <span className="hero__meta-pill hero__meta-pill--tech">DOLBY VISION</span>
-          <span className="hero__meta-pill hero__meta-pill--tech">5.1 ATMOS</span>
-          <span className="hero__meta-pill hero__meta-pill--age">{hero.contentRating || "T16"}</span>
+          {hero.durationLabel ? <span className="hero__meta-pill">{hero.durationLabel}</span> : null}
+          {hero.contentRating ? <span className="hero__meta-pill">{hero.contentRating}</span> : null}
           {hero.genres && hero.genres.length > 0 && hero.genres.slice(0, 4).map((genre) => (
             <span key={genre} className="hero__meta-pill hero__meta-pill--genre">
               {genre}
@@ -75,7 +60,7 @@ export function Hero({ hero, onAction, onPlay, activeSlide = 0 }: HeroProps) {
           ))}
         </div>
 
-        <p className="hero__description">{hero.description}</p>
+        {hero.description ? <p className="hero__description">{hero.description}</p> : null}
 
         <div className="hero__actions">
           <button

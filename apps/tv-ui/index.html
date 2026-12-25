@@ -10,6 +10,24 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Plain ES5 on purpose: it must run on WebViews too old for the app
+      // bundle (a black screen otherwise). The layout needs Chrome 88+.
+      (function () {
+        var MIN_CHROME = 88;
+        var match = /Chrome\/(\d+)/.exec(navigator.userAgent || '');
+        var version = match ? parseInt(match[1], 10) : 0;
+        var supportsModules = 'noModule' in document.createElement('script');
+        if (supportsModules && (!match || version >= MIN_CHROME)) return;
+        var box = document.createElement('div');
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#090a0e;color:#fff;font-family:sans-serif;text-align:center;padding:48px;z-index:99999';
+        box.innerHTML = '<div style="max-width:880px"><div style="font-size:40px;font-weight:700;margin-bottom:24px">Cần cập nhật Android System WebView</div>' +
+          '<div style="font-size:24px;line-height:1.6;color:#c9cbd3">TV này đang dùng trình hiển thị web phiên bản ' + (version || 'rất cũ') +
+          ', FlexPhim TV cần phiên bản ' + MIN_CHROME + ' trở lên.<br>Mở Google Play trên TV, tìm “Android System WebView” (hoặc “Google Chrome”) và bấm Cập nhật, sau đó mở lại FlexPhim TV.</div></div>';
+        document.body.appendChild(box);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

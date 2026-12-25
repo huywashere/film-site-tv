@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { MovieSummary, PersonCredit, TvDetail, TvHistory, TvServer } from '@netphim/tv-contracts';
-import { ArrowLeft, BookmarkSimple, Check, Play, Sparkle, User } from '@phosphor-icons/react';
+import { ArrowLeft, BookmarkSimple, Check, Play, User } from '@phosphor-icons/react';
 import { useTvOverlayTrap } from '../hooks/use-tv-overlay-trap';
 import { optimizeImageUrl } from '../data/image-optimizer';
 import { getRelatedMovies } from '../data/direct-movie-provider';
@@ -120,11 +120,6 @@ export function MovieDetail({
 
         {/* Hero Showcase Information */}
         <div className="tv-detail-hero">
-          <div className="tv-detail-ribbon">
-            <Sparkle weight="fill" className="tv-ribbon-sparkle" />
-            <span>FLEXPHIM CINEMA EXCLUSIVE</span>
-          </div>
-
           <h1 className="tv-detail-title">{movie.title}</h1>
           {movie.originalTitle && <p className="tv-detail-original-title">{movie.originalTitle}</p>}
 
@@ -135,13 +130,8 @@ export function MovieDetail({
                 ★ {movie.rating.toFixed(1)} TMDB
               </span>
             ) : null}
-            <span className="tv-badge-match">
-              {movie.matchScore ? `${movie.matchScore}% Phù hợp` : '98% Phù hợp'}
-            </span>
             {movie.year && <span className="tv-meta-year">{movie.year}</span>}
-            <span className="tv-badge-quality">{movie.quality || '4K ULTRA HD'}</span>
-            <span className="tv-badge-audio">DOLBY ATMOS 5.1</span>
-            <span className="tv-badge-age">T16</span>
+            {movie.quality ? <span className="tv-badge-quality">{movie.quality}</span> : null}
             {server && <span className="tv-meta-ep-count">{server.episodes.length} Tập</span>}
           </div>
 

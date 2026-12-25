@@ -110,9 +110,9 @@ export function MovieCard({
         </span>
 
         <span className="movie-card__split-info">
-          <span className="movie-card__split-tag">
-            {movie.badges?.[0] || "Cno.to Spotlight"}
-          </span>
+          {movie.badges?.[0] ? (
+            <span className="movie-card__split-tag">{movie.badges[0]}</span>
+          ) : null}
           <span className="movie-card__split-title" title={movie.title}>
             {movie.title}
           </span>

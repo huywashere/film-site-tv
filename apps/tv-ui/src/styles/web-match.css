@@ -1,0 +1,311 @@
+/*
+ * Web match layer: aligns FlexPhim TV with the flexphim.top look.
+ * Flat dark surfaces, thin white/10 borders, small radii and a single violet
+ * accent; no frosted glass, glows, ambient blobs or text shadows. Loaded last
+ * so it overrides the older glass styles without rewriting them.
+ * Remote focus stays obvious with a solid white ring/fill, which is the
+ * 10-foot UI requirement, just without the halo.
+ */
+
+:root {
+  --color-canvas: #141414;
+  --color-surface: #1a1b20;
+  --color-surface-raised: #222329;
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-accent: #8b5cf6;
+  --color-accent-strong: #7c3aed;
+
+  --glass-surface: #1a1b20;
+  --glass-surface-elevated: #1f2026;
+  --glass-highlight: none;
+  --glass-blur: none;
+  --glass-cno-pill-bg: transparent;
+  --glass-cno-pill-border: transparent;
+  --glass-cno-pill-shadow: none;
+  --glass-cno-blur: none;
+  --glass-cno-meta-bg: rgba(255, 255, 255, 0.06);
+  --glass-cno-meta-border: rgba(255, 255, 255, 0.12);
+  --glass-cno-meta-blur: none;
+
+  --focus-glow: 0 0 0 3px #ffffff;
+  --focus-card-glow: 0 0 0 3px #ffffff;
+  --focus-cno-card-glow: 0 0 0 3px #ffffff;
+  --focus-cno-scale: scale(1.04);
+  --top10-cno-numeral-shadow: none;
+
+  --radius-card: 8px;
+  --radius-card-lg: 10px;
+  --radius-cno-card: 8px;
+  --radius-cno-pill: 10px;
+  --radius-cno-pill-inner: 8px;
+}
+
+html,
+body,
+.tv-app {
+  background: #141414;
+}
+
+/* No glass, no glow text anywhere. */
+.tv-app *,
+.tv-app *::before,
+.tv-app *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+.hero__ambient-glow,
+.tv-detail-ambient-glow,
+.tv-catalog-ambient-glow,
+.tv-account-backdrop-glow,
+.tv-settings-ambient,
+.movie-card__sheen {
+  display: none !important;
+}
+
+/* ── Top bar: like the web navbar ─────────────────────────── */
+.topbar {
+  background: linear-gradient(180deg, rgba(20, 20, 20, 0.96) 0%, rgba(20, 20, 20, 0.7) 60%, transparent 100%);
+}
+
+.topbar__capsule {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 4px;
+}
+
+.brand__logo,
+.brand__symbol {
+  width: 44px;
+  height: 44px;
+  filter: none;
+}
+
+.brand__wordmark {
+  font-family: "Oswald", "Be Vietnam Pro", sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+}
+
+.brand__wordmark span,
+.brand__wordmark-accent {
+  background: linear-gradient(90deg, #a78bfa 0%, #e879f9 50%, #a5b4fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: none;
+}
+
+.brand__platform {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nav-button {
+  color: rgba(255, 255, 255, 0.72);
+  border-radius: 8px;
+}
+
+.nav-button--active {
+  background: transparent;
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.nav-button--active .nav-button__icon {
+  color: #ffffff;
+}
+
+.nav-button:focus-visible,
+.nav-button--active:focus-visible {
+  border-radius: 8px;
+  transform: none;
+  box-shadow: none;
+}
+
+.icon-button {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+}
+
+.icon-button:focus-visible {
+  transform: scale(1.06);
+  box-shadow: none;
+}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero__ribbon-badge {
+  background: #7c3aed;
+  box-shadow: none;
+  border-radius: 4px;
+}
+
+.hero__meta-pill,
+.hero__badge,
+.hero__badge--tech {
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e5e7eb;
+  box-shadow: none;
+}
+
+.hero__meta-pill--rating {
+  color: #fcd34d;
+}
+
+.hero__meta-pill--genre {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hero__carousel-dot--active {
+  box-shadow: none;
+}
+
+/* Buttons: violet primary like the web, quiet secondary, white focus. */
+.primary-button,
+.hero__btn-play,
+.tv-btn-play-hero {
+  background: #7c3aed !important;
+  color: #ffffff !important;
+  border-color: #7c3aed !important;
+  box-shadow: none !important;
+}
+
+.secondary-button {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.hero__btn-play:focus-visible,
+.tv-btn-play-hero:focus-visible {
+  background: #ffffff !important;
+  color: #0b0c10 !important;
+  border-color: #ffffff !important;
+  box-shadow: none !important;
+  transform: scale(1.04);
+}
+
+/* ── Cards & rails ────────────────────────────────────────── */
+.movie-card__artwork {
+  box-shadow: none;
+}
+
+.movie-card:focus-visible .movie-card__artwork,
+.movie-card:focus-visible .movie-card__landscape,
+.movie-card:focus-visible .movie-card__split-artwork {
+  border-color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.movie-card__quality,
+.movie-card__badge-sub,
+.movie-card__landscape-badge,
+.tv-ep-num-badge {
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  box-shadow: none;
+}
+
+.movie-card__progress-fill {
+  box-shadow: none;
+}
+
+/* The web uses plain white section titles: no glowing accent bars. */
+.movie-rail h2::before {
+  display: none !important;
+}
+
+/* ── Detail, chips & panels ───────────────────────────────── */
+.tv-detail-ribbon {
+  background: #7c3aed;
+  box-shadow: none;
+}
+
+.tv-badge-match,
+.tv-badge-quality,
+.tv-badge-age,
+.tv-meta-ep-count {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.tv-genre-pill {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: none !important;
+}
+
+.tv-breadcrumb-brand {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.tv-genre-pill,
+.tv-source-pill,
+.tv-server-chip,
+.tv-filter-chip,
+.tv-settings-chip {
+  border-radius: 6px !important;
+}
+
+.tv-source-pill.is-active,
+.tv-server-chip.is-active,
+.tv-filter-chip.is-active {
+  background: #7c3aed !important;
+  border-color: #7c3aed !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.tv-osk-key:focus,
+.tv-osk-chip:focus,
+.tv-osk-action-btn:focus,
+.tv-filter-chip:focus,
+.tv-settings-chip:focus-visible,
+.tv-dialog [data-tv-focusable]:focus,
+.tv-embed-toolbar button:focus,
+.tv-player-error button:focus,
+.tv-track-dialog button:focus {
+  box-shadow: none !important;
+}
+
+.tv-cast-card {
+  background: #1a1b20;
+  box-shadow: none;
+}
+
+.tv-cast-card:focus-visible .tv-cast-avatar {
+  box-shadow: 0 0 0 3px #ffffff;
+}
+
+.tv-cast-avatar-fallback,
+.tv-account-avatar {
+  background: #2a2b33;
+}
+
+.tv-account-container,
+.tv-dialog {
+  background: #17181c;
+  box-shadow: none;
+}
+
+.tv-toast {
+  background: #1f2026;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}

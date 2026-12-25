@@ -1,10 +1,11 @@
 import type { HeroFeature, HomeSection, MovieSummary, PersonCredit, TvDetail, TvHomePayload, TvServer, TvServerEpisode, TvSource } from '@netphim/tv-contracts';
+import { TvApiError } from '@netphim/tv-api-client';
 import { tvClient } from './tv-client';
 import { fetchTmdbArtwork, fetchTmdbCredits, type TmdbPersonCredit } from './tmdb-service';
 
 let isBackendKnownOffline = !import.meta.env.VITE_API_BASE_URL && window.location.protocol !== 'file:';
 let lastProbeTime = 0;
-const PROBE_INTERVAL_MS = 60_000;
+const PROBE_INTERVAL_MS = 30_000;
 
 function normalizeCdnUrl(url?: string, cdn = 'https://phimimg.com'): string {
   if (!url) return '';
@@ -676,11 +677,10 @@ class DirectMovieProvider {
       ...heroCandidate,
       poster: heroPoster,
       backdrop: heroBackdrop,
-      description:
-        anyHero.description ||
-        'Đắm chìm vào thế giới điện ảnh đỉnh cao với âm thanh vòm sống động và chất lượng hình ảnh sắc nét chuẩn TV trên FlexPhim.',
-      durationLabel: anyHero.durationLabel || 'Full HD',
-      genres: anyHero.genres?.length ? anyHero.genres : ['Điện ảnh', 'Hành động'],
+      // Leave missing fields empty rather than inventing copy, runtime or genres.
+      description: anyHero.description || '',
+      durationLabel: anyHero.durationLabel || undefined,
+      genres: anyHero.genres?.length ? anyHero.genres : [],
       matchScore: heroScore,
     };
 
@@ -768,38 +768,86 @@ export const directMovieProvider = new DirectMovieProvider();
  * Nếu Backend VPS không phản hồi hoặc đang offline, tự động chuyển sang Direct Movie Provider
  * để đảm bảo trên TV không bao giờ bị đứng màn hình hay báo lỗi tải nguồn.
  */
+// The backend merges every source (KKPhim, NguonC, VSMov, Xink), so a cold
+// detail lookup can take a few seconds. Give it time before falling back to
+// the direct provider, which only knows KKPhim and NguonC.
+const BACKEND_CATALOG_TIMEOUT_MS = 5_000;
+const BACKEND_DETAIL_TIMEOUT_MS = 8_000;
+// One slow answer is not an outage: only repeated failures skip the backend.
+const BACKEND_FAILURES_BEFORE_OFFLINE = 2;
+let consecutiveBackendFailures = 0;
+
+type BackendAttempt<T> = { ok: true; value: T } | { ok: false };
+
+function abortError(): Error {
+  return typeof DOMException === 'function'
+    ? new DOMException('The operation was aborted.', 'AbortError')
+    : Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' });
+}
+
+/** Exposed for tests. */
+export function resetBackendHealthForTests(): void {
+  isBackendKnownOffline = false;
+  lastProbeTime = 0;
+  consecutiveBackendFailures = 0;
+}
+
+async function tryBackend<T>(
+  timeoutMs: number,
+  signal: AbortSignal | undefined,
+  call: (signal: AbortSignal) => Promise<T>,
+): Promise<BackendAttempt<T>> {
+  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL) || window.location.protocol === 'file:';
+  if (!hasConfiguredBackend) return { ok: false };
+  if (signal?.aborted) throw abortError();
+  const now = Date.now();
+  if (isBackendKnownOffline && now - lastProbeTime < PROBE_INTERVAL_MS) return { ok: false };
+  lastProbeTime = now;
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+    const value = await call(controller.signal);
+    consecutiveBackendFailures = 0;
+    isBackendKnownOffline = false;
+    return { ok: true, value };
+  } catch (error) {
+    // The screen that asked went away: not the backend's fault.
+    if (signal?.aborted && !timedOut) throw abortError();
+    const status = error instanceof TvApiError ? error.status : undefined;
+    // A 4xx (for example an unknown slug) means the backend is up.
+    if (status !== undefined && status < 500) return { ok: false };
+    consecutiveBackendFailures += 1;
+    if (consecutiveBackendFailures >= BACKEND_FAILURES_BEFORE_OFFLINE) isBackendKnownOffline = true;
+    return { ok: false };
+  } finally {
+    window.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', onAbort);
+  }
+}
+
 export async function getSmartCatalog(
   kind: string,
   query: string,
   page: number,
   signal?: AbortSignal,
 ): Promise<{ items: MovieSummary[]; page: number; hasMore: boolean }> {
-  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL) || window.location.protocol === 'file:';
-  const now = Date.now();
-  const shouldTryBackend = hasConfiguredBackend && (!isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS);
-
-  if (shouldTryBackend) {
-    lastProbeTime = now;
-    const timeoutController = new AbortController();
-    const timeoutId = window.setTimeout(() => timeoutController.abort(), 2000);
-
-    const onAbort = () => timeoutController.abort();
-    if (signal) signal.addEventListener('abort', onAbort, { once: true });
-
-    try {
-      const result = await tvClient.getCatalog(kind, query, page, timeoutController.signal);
-      isBackendKnownOffline = false;
-      return {
-        items: result.items,
-        page: result.page,
-        hasMore: result.items.length >= 24,
-      };
-    } catch {
-      isBackendKnownOffline = true;
-    } finally {
-      window.clearTimeout(timeoutId);
-      if (signal) signal.removeEventListener('abort', onAbort);
-    }
+  const attempt = await tryBackend(BACKEND_CATALOG_TIMEOUT_MS, signal, (backendSignal) =>
+    tvClient.getCatalog(kind, query, page, backendSignal),
+  );
+  if (attempt.ok) {
+    return {
+      items: attempt.value.items,
+      page: attempt.value.page,
+      hasMore: attempt.value.items.length >= 24,
+    };
   }
 
   // Fallback trực tiếp tới nhà cung cấp nguồn phim công khai
@@ -807,30 +855,11 @@ export async function getSmartCatalog(
 }
 
 export async function getSmartDetail(slug: string, signal?: AbortSignal): Promise<TvDetail> {
-  const hasConfiguredBackend = Boolean(import.meta.env.VITE_API_BASE_URL) || window.location.protocol === 'file:';
-  const now = Date.now();
-  const shouldTryBackend = hasConfiguredBackend && (!isBackendKnownOffline || now - lastProbeTime > PROBE_INTERVAL_MS);
-
-  if (shouldTryBackend) {
-    lastProbeTime = now;
-    const timeoutController = new AbortController();
-    const timeoutId = window.setTimeout(() => timeoutController.abort(), 2000);
-
-    const onAbort = () => timeoutController.abort();
-    if (signal) signal.addEventListener('abort', onAbort, { once: true });
-
-    try {
-      const data = await tvClient.getDetail(slug, timeoutController.signal);
-      if (Array.isArray(data.servers) && data.servers.length > 0) {
-        isBackendKnownOffline = false;
-        return data;
-      }
-    } catch {
-      isBackendKnownOffline = true;
-    } finally {
-      window.clearTimeout(timeoutId);
-      if (signal) signal.removeEventListener('abort', onAbort);
-    }
+  const attempt = await tryBackend(BACKEND_DETAIL_TIMEOUT_MS, signal, (backendSignal) =>
+    tvClient.getDetail(slug, backendSignal),
+  );
+  if (attempt.ok && Array.isArray(attempt.value.servers) && attempt.value.servers.length > 0) {
+    return attempt.value;
   }
 
   return directMovieProvider.getDetail(slug, signal);

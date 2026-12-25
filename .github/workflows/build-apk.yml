@@ -49,14 +49,58 @@ jobs:
       - name: Synchronize Web Assets to Android TV
         run: pnpm sync:android
 
+      - name: Restore release signing key
+        env:
+          TV_KEYSTORE_BASE64: ${{ secrets.TV_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$TV_KEYSTORE_BASE64" ]; then
+            echo "$TV_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/flexphim-tv.jks"
+            echo "TV_KEYSTORE_PATH=$RUNNER_TEMP/flexphim-tv.jks" >> "$GITHUB_ENV"
+            echo "Signing with the fixed release key."
+          else
+            echo "No TV_KEYSTORE_BASE64 secret: signing with a temporary debug key."
+          fi
+
+      # In-app updates read latest.json from this repo's latest GitHub release
+      # (the repo is public, so TVs download without signing in). The optional
+      # variable TV_PUBLIC_RELEASES_REPO points them at another public repo instead.
+      - name: Resolve update channel
+        env:
+          PUBLIC_REPO: ${{ vars.TV_PUBLIC_RELEASES_REPO }}
+        run: |
+          CHANNEL="${PUBLIC_REPO:-$GITHUB_REPOSITORY}"
+          echo "TV_UPDATE_CHANNEL=${CHANNEL}" >> "$GITHUB_ENV"
+          echo "TV_UPDATE_MANIFEST_URL=https://github.com/${CHANNEL}/releases/latest/download/latest.json" >> "$GITHUB_ENV"
+          echo "In-app updates read from ${CHANNEL}."
+
       - name: Build installable beta APK with Gradle
         working-directory: platforms/android-tv
+        env:
+          TV_KEYSTORE_PASSWORD: ${{ secrets.TV_KEYSTORE_PASSWORD }}
+          TV_KEY_ALIAS: ${{ secrets.TV_KEY_ALIAS }}
+          TV_KEY_PASSWORD: ${{ secrets.TV_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Prepare APK Output
+        env:
+          PUBLIC_REPO: ${{ vars.TV_PUBLIC_RELEASES_REPO }}
         run: |
           mkdir -p release-output
           cp platforms/android-tv/app/build/outputs/apk/release/*.apk release-output/FlexPhim-TV.apk
+          TAG="tv-beta-${GITHUB_RUN_NUMBER}"
+          SHA=$(sha256sum release-output/FlexPhim-TV.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s release-output/FlexPhim-TV.apk)
+          APK_URL="https://github.com/${PUBLIC_REPO:-$GITHUB_REPOSITORY}/releases/download/${TAG}/FlexPhim-TV.apk"
+          jq -n \
+            --argjson versionCode "$GITHUB_RUN_NUMBER" \
+            --arg versionName "1.0.${GITHUB_RUN_NUMBER}" \
+            --arg apkUrl "$APK_URL" \
+            --arg sha256 "$SHA" \
+            --argjson size "$SIZE" \
+            --arg notes "Bản cập nhật giao diện và độ ổn định." \
+            '{versionCode: $versionCode, versionName: $versionName, apkUrl: $apkUrl, sha256: $sha256, size: $size, notes: $notes}' \
+            > release-output/latest.json
+          cat release-output/latest.json
           ls -lh release-output/
 
       - name: Upload FlexPhim-TV.apk Artifact
@@ -70,7 +114,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "tv-beta-${GITHUB_RUN_NUMBER}" release-output/FlexPhim-TV.apk \
-            --title "FlexPhim TV beta ${GITHUB_RUN_NUMBER}" \
-            --notes "Android TV / Google TV test build. This APK uses a temporary test signature; uninstall an older beta before installing a new build. Samsung and LG TVs need separate packages."
+          if [ -f "$RUNNER_TEMP/flexphim-tv.jks" ]; then
+            # Signed with the fixed key: becomes "latest", so TVs see it as an update.
+            gh release create "tv-beta-${GITHUB_RUN_NUMBER}" release-output/FlexPhim-TV.apk release-output/latest.json \
+              --title "FlexPhim TV beta ${GITHUB_RUN_NUMBER}" \
+              --notes "Bản cài FlexPhim TV cho Android TV / Google TV / Fire TV. Cài đè lên bản trước được; các bản sau app tự báo cập nhật. TV Samsung và LG không dùng được file APK." \
+              --latest
+          else
+            # A throwaway signature cannot install over the viewer's app: publish it as
+            # a pre-release without latest.json so it is never offered as an update.
+            gh release create "tv-beta-${GITHUB_RUN_NUMBER}" release-output/FlexPhim-TV.apk \
+              --title "FlexPhim TV test ${GITHUB_RUN_NUMBER}" \
+              --notes "Bản thử ký tạm: gỡ bản cũ trước khi cài. Không dùng cho cập nhật trong app." \
+              --prerelease
+          fi
+
+      - name: Publish update to the public releases repo
+        if: ${{ vars.TV_PUBLIC_RELEASES_REPO != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.TV_RELEASES_TOKEN }}
+          PUBLIC_REPO: ${{ vars.TV_PUBLIC_RELEASES_REPO }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::TV_RELEASES_TOKEN secret is missing; cannot publish to ${PUBLIC_REPO}."
+            exit 1
+          fi
+          # A build signed with a throwaway key cannot install over the viewer's app,
+          # so offering it as an update would only fail on their TV.
+          if [ ! -f "$RUNNER_TEMP/flexphim-tv.jks" ]; then
+            echo "::warning::Not signed with the fixed release key; not offered as an in-app update."
+            exit 0
+          fi
+          gh release create "tv-beta-${GITHUB_RUN_NUMBER}" release-output/FlexPhim-TV.apk release-output/latest.json \
+            --repo "$PUBLIC_REPO" \
+            --title "FlexPhim TV ${GITHUB_RUN_NUMBER}" \
+            --notes "Bản cài FlexPhim TV cho Android TV / Google TV / Fire TV." \
+            --latest
 

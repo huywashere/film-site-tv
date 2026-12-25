@@ -44,6 +44,9 @@ importers:
       '@fontsource/be-vietnam-pro':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/oswald':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@netphim/focus-navigation':
         specifier: workspace:*
         version: link:../../packages/focus-navigation
@@ -226,6 +229,9 @@ packages:
 
   '@fontsource/be-vietnam-pro@5.3.0':
     resolution: {integrity: sha512-xhAQBGHDxP5BF8IJxedy5MoWUmc1DlPCcZbMLhvnPkf8TaYCbbUVs3LjpuJ4BYdTrdiCLaewNaY8z+owq/FqFw==}
+
+  '@fontsource/oswald@5.3.1':
+    resolution: {integrity: sha512-O361rZh0GFNCui7R9o8i2meojQS0u5INNqZdSk5hQ0lRRmoz5Ua4Q8qu2Bl2F97R7rz7oupTsQPeUW4rEwFPSw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1381,6 +1387,8 @@ snapshots:
       levn: 0.4.1
 
   '@fontsource/be-vietnam-pro@5.3.0': {}
+
+  '@fontsource/oswald@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
